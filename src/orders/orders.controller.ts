@@ -1,0 +1,87 @@
+import {
+    Controller, Get, Post, Patch, Body, Param, Query, UseGuards,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { OrdersService, CreateOrderDto } from './orders.service';
+import { OrderStatus } from './schemas/order.schema';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../common/guards/roles.guard';
+import { Roles } from '../common/decorators/roles.decorator';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { UserRole } from '../users/schemas/user.schema';
+
+@ApiTags('Orders')
+@Controller('orders')
+export class OrdersController {
+    constructor(private readonly ordersService: OrdersService) { }
+
+    @Post()
+    @ApiOperation({ summary: 'Créer une commande' })
+    create(@Body() dto: CreateOrderDto, @CurrentUser() user?: any) {
+        if (user) dto.userId = user._id.toString();
+        return this.ordersService.create(dto);
+    }
+
+    @Get('me')
+    @UseGuards(JwtAuthGuard)
+    @ApiBearerAuth('access-token')
+    @ApiOperation({ summary: 'Mes commandes (client connecté)' })
+    getMyOrders(@CurrentUser() user: any) {
+        return this.ordersService.findMyOrders(user._id.toString());
+    }
+
+    @Get(':id')
+    @UseGuards(JwtAuthGuard)
+    @ApiBearerAuth('access-token')
+    @ApiOperation({ summary: 'Détail d\'une commande' })
+    findOne(@Param('id') id: string, @CurrentUser() user: any) {
+        return this.ordersService.findOne(id, user._id.toString(), user.role);
+    }
+
+    // ── Routes Admin ─────────────────────────────────────────────────────
+    @Get()
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(UserRole.ADMIN)
+    @ApiBearerAuth('access-token')
+    @ApiOperation({ summary: '[Admin] Liste toutes les commandes' })
+    findAll(
+        @Query('status') status?: string,
+        @Query('page') page?: number,
+        @Query('limit') limit?: number,
+    ) {
+        return this.ordersService.findAll({ status, page, limit });
+    }
+
+    @Patch(':id/status')
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(UserRole.ADMIN)
+    @ApiBearerAuth('access-token')
+    @ApiOperation({ summary: '[Admin] Mettre à jour le statut d\'une commande' })
+    updateStatus(
+        @Param('id') id: string,
+        @Body('status') status: OrderStatus,
+    ) {
+        return this.ordersService.updateStatus(id, status);
+    }
+
+    @Patch(':id/tracking')
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(UserRole.ADMIN)
+    @ApiBearerAuth('access-token')
+    @ApiOperation({ summary: '[Admin] Ajouter un numéro de suivi' })
+    addTracking(
+        @Param('id') id: string,
+        @Body('trackingNumber') trackingNumber: string,
+    ) {
+        return this.ordersService.addTracking(id, trackingNumber);
+    }
+
+    @Get('admin/stats')
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(UserRole.ADMIN)
+    @ApiBearerAuth('access-token')
+    @ApiOperation({ summary: '[Admin] Statistiques du dashboard' })
+    getStats() {
+        return this.ordersService.getDashboardStats();
+    }
+}

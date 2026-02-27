@@ -1,0 +1,141 @@
+import {
+    Injectable,
+    UnauthorizedException,
+    ConflictException,
+    NotFoundException,
+} from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import * as bcrypt from 'bcryptjs';
+import { User, UserDocument, UserRole } from '../users/schemas/user.schema';
+import { RegisterDto, LoginDto } from './dto/auth.dto';
+
+@Injectable()
+export class AuthService {
+    constructor(
+        @InjectModel(User.name) private userModel: Model<UserDocument>,
+        private jwtService: JwtService,
+        private config: ConfigService,
+    ) { }
+
+    // ── Inscription ──────────────────────────────────────────────────────────────
+    async register(dto: RegisterDto) {
+        const exists = await this.userModel.findOne({ email: dto.email });
+        if (exists) throw new ConflictException('Email déjà utilisé');
+
+        const passwordHash = await bcrypt.hash(dto.password, 12);
+        const user = await this.userModel.create({
+            email: dto.email,
+            passwordHash,
+            profile: {
+                firstName: dto.firstName,
+                lastName: dto.lastName,
+                phone: dto.phone,
+            },
+        });
+
+        return this.buildTokens(user);
+    }
+
+    // ── Connexion email/password ─────────────────────────────────────────────────
+    async login(dto: LoginDto) {
+        const user = await this.userModel
+            .findOne({ email: dto.email })
+            .select('+passwordHash')
+            .exec();
+
+        if (!user || !user.passwordHash) {
+            throw new UnauthorizedException('Identifiants invalides');
+        }
+        if (!user.isActive) {
+            throw new UnauthorizedException('Compte désactivé');
+        }
+
+        const valid = await bcrypt.compare(dto.password, user.passwordHash);
+        if (!valid) throw new UnauthorizedException('Identifiants invalides');
+
+        return this.buildTokens(user);
+    }
+
+    // ── Connexion / inscription via Google OAuth ─────────────────────────────────
+    async loginWithGoogle(googleUser: {
+        googleId: string;
+        email: string;
+        firstName: string;
+        lastName: string;
+        avatar?: string;
+    }) {
+        let user = await this.userModel.findOne({ email: googleUser.email });
+
+        if (!user) {
+            // Création du compte depuis Google
+            user = await this.userModel.create({
+                email: googleUser.email,
+                googleId: googleUser.googleId,
+                profile: {
+                    firstName: googleUser.firstName,
+                    lastName: googleUser.lastName,
+                    avatar: googleUser.avatar,
+                },
+            });
+        } else if (!user.googleId) {
+            // Lier le compte Google à l'email existant
+            user.googleId = googleUser.googleId;
+            if (!user.profile?.avatar && googleUser.avatar) {
+                user.profile = { ...user.profile, avatar: googleUser.avatar };
+            }
+            await user.save();
+        }
+
+        return this.buildTokens(user);
+    }
+
+    // ── Refresh Token ─────────────────────────────────────────────────────────────
+    async refresh(refreshToken: string) {
+        try {
+            const payload = this.jwtService.verify(refreshToken, {
+                secret: this.config.get<string>('JWT_REFRESH_SECRET'),
+            });
+            const user = await this.userModel.findById(payload.sub);
+            if (!user || !user.isActive) throw new UnauthorizedException();
+            return this.buildTokens(user);
+        } catch {
+            throw new UnauthorizedException('Refresh token invalide ou expiré');
+        }
+    }
+
+    // ── Récupérer le profil courant ───────────────────────────────────────────────
+    async getProfile(userId: string) {
+        const user = await this.userModel.findById(userId).exec();
+        if (!user) throw new NotFoundException('Utilisateur non trouvé');
+        return user;
+    }
+
+    // ── Méthode privée : génère access + refresh tokens ──────────────────────────
+    private buildTokens(user: UserDocument) {
+        const payload = { sub: user._id, email: user.email, role: user.role };
+
+        const accessToken = this.jwtService.sign(payload, {
+            secret: this.config.get<string>('JWT_ACCESS_SECRET'),
+            expiresIn: this.config.get('JWT_ACCESS_EXPIRES_IN', '15m'),
+        });
+
+        const refreshToken = this.jwtService.sign(payload, {
+            secret: this.config.get<string>('JWT_REFRESH_SECRET'),
+            expiresIn: this.config.get('JWT_REFRESH_EXPIRES_IN', '7d'),
+        });
+
+        return {
+            accessToken,
+            refreshToken,
+            user: {
+                id: user._id,
+                email: user.email,
+                role: user.role,
+                profile: user.profile,
+            },
+        };
+    }
+}
