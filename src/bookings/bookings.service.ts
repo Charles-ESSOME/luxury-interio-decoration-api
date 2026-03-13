@@ -98,6 +98,14 @@ export class BookingsService {
             .exec();
     }
 
+    async findMyBookings(userId: string) {
+        return this.bookingModel
+            .find({ userId: new Types.ObjectId(userId) })
+            .populate('serviceId', 'name durationMin price iconPath')
+            .sort({ slotDate: -1, slotTime: -1 }) // Trier du plus récent au plus ancien
+            .exec();
+    }
+
     async updateStatus(id: string, status: BookingStatus) {
         const booking = await this.bookingModel
             .findByIdAndUpdate(id, { status }, { new: true })

@@ -44,4 +44,24 @@ export class MailsService {
             this.logger.error(`Failed to send order confirmation email to ${email}: ${error.message}`);
         }
     }
+
+    async sendContactNotification(name: string, email: string, subject: string, message: string) {
+        try {
+            await this.mailerService.sendMail({
+                to: 'contact@dreadlocks-cm2.com', // Admin email
+                subject: `[Contact] ${subject} — de ${name}`,
+                html: `
+                    <h2>Nouveau message de contact</h2>
+                    <p><strong>Nom:</strong> ${name}</p>
+                    <p><strong>Email:</strong> ${email}</p>
+                    <p><strong>Sujet:</strong> ${subject}</p>
+                    <p><strong>Message:</strong></p>
+                    <p>${message}</p>
+                `,
+            });
+            this.logger.log(`Contact notification email sent for ${name} (${email})`);
+        } catch (error) {
+            this.logger.error(`Failed to send contact notification: ${error.message}`);
+        }
+    }
 }

@@ -1,7 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import mongoose from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { Product, ProductDocument } from './schemas/product.schema';
 import { CreateProductDto, UpdateProductDto, QueryProductDto } from './dto/product.dto';
 
@@ -30,7 +29,7 @@ export class ProductsService {
 
         const filter: Record<string, any> = { isActive: true };
 
-        if (category) filter.categoryId = category;
+        if (category) filter.categoryId = new Types.ObjectId(category);
         if (featured !== undefined) filter.isFeatured = featured;
         if (minPrice !== undefined || maxPrice !== undefined) {
             filter.price = {};

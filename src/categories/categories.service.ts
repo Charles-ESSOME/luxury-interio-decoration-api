@@ -19,8 +19,9 @@ export class CategoriesService {
         @InjectModel(Category.name) private categoryModel: Model<CategoryDocument>,
     ) { }
 
-    async findAll() {
-        return this.categoryModel.find({ isActive: true }).sort({ sortOrder: 1 }).exec();
+    async findAll(onlyActive = true) {
+        const query = onlyActive ? { isActive: true } : {};
+        return this.categoryModel.find(query).sort({ sortOrder: 1 }).exec();
     }
 
     async findOne(id: string) {

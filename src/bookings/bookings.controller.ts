@@ -1,12 +1,10 @@
-import { Controller, Get, Post, Patch, Body, Query, UseGuards, Param } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Body, Query, UseGuards, Param, Req } from '@nestjs/common';
 import { BookingsService } from './bookings.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
-import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
 import { BookingStatus } from './schemas/booking.schema';
-// import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
-// import { RolesGuard } from '../common/guards/roles.guard';
-// import { Roles } from '../common/decorators/roles.decorator';
-// import { UserRole } from '../users/schemas/user.schema';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../common/guards/optional-jwt-auth.guard';
 
 @ApiTags('bookings')
 @Controller('bookings')
@@ -20,6 +18,14 @@ export class BookingsController {
         @Query('status') status?: string,
     ) {
         return this.bookingsService.findAll({ date, status });
+    }
+
+    @Get('me')
+    @UseGuards(JwtAuthGuard)
+    @ApiBearerAuth()
+    @ApiOperation({ summary: 'Récupère les réservations de l\'utilisateur connecté' })
+    async findMyBookings(@Req() req: any) {
+        return this.bookingsService.findMyBookings(req.user._id);
     }
 
     @Patch(':id/status')
@@ -43,9 +49,11 @@ export class BookingsController {
     }
 
     @Post()
+    @UseGuards(OptionalJwtAuthGuard)
     @ApiOperation({ summary: 'Create a new booking' })
-    async create(@Body() createBookingDto: CreateBookingDto) {
-        // En Phase 3 on permet la création sans auth (clientName/Phone obligatoires)
-        return this.bookingsService.create(createBookingDto);
+    async create(@Body() createBookingDto: CreateBookingDto, @Req() req: any) {
+        // En Phase 6 on permet la création sans auth, mais on lie l'ID si connecté
+        const userId = req.user ? req.user._id : undefined;
+        return this.bookingsService.create(createBookingDto, userId);
     }
 }

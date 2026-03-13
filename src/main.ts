@@ -23,6 +23,8 @@ async function bootstrap() {
   app.enableCors({
     origin: [
       config.get<string>('FRONTEND_URL', 'http://localhost:4200'),
+      'http://localhost:4203',
+      config.get<string>('FRONTEND_URL', 'http://localhost:5300'),
       config.get<string>('ADMIN_URL', 'http://localhost:4201'),
       config.get<string>('ADMIN_URL', 'http://localhost:5200'),
     ],

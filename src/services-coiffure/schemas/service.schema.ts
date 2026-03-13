@@ -23,6 +23,9 @@ export class Service {
     @Prop({ default: true })
     isActive: boolean;
 
+    @Prop({ default: 0 })
+    sortOrder: number;
+
     @Prop({ default: true })
     isBookableOnline: boolean;
 }

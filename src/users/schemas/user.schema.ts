@@ -25,7 +25,7 @@ export class User {
     profile: {
         firstName: string;
         lastName: string;
-        phone?: string;
+        phone: string;
         avatar?: string;
     };
 

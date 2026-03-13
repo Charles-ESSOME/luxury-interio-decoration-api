@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
+import { join } from 'path';
+import { ServeStaticModule } from '@nestjs/serve-static';
+
 import { AuthModule } from './auth/auth.module';
 import { ProductsModule } from './products/products.module';
 import { CategoriesModule } from './categories/categories.module';
@@ -13,6 +16,9 @@ import { CouponsModule } from './coupons/coupons.module';
 import { PaymentsModule } from './payments/payments.module';
 import { MailsModule } from './mails/mails.module';
 import { AdminModule } from './admin/admin.module';
+import { ContactModule } from './contact/contact.module';
+import { GalleryModule } from './gallery/gallery.module';
+import { BlogModule } from './blog/blog.module';
 
 @Module({
   imports: [
@@ -20,6 +26,12 @@ import { AdminModule } from './admin/admin.module';
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',
+    }),
+
+    // Serve static files
+    ServeStaticModule.forRoot({
+      rootPath: join(__dirname, '..', 'uploads'),
+      serveRoot: '/uploads',
     }),
 
     // ── MongoDB Atlas ──────────────────────────────────────────────────────────
@@ -47,6 +59,9 @@ import { AdminModule } from './admin/admin.module';
     PaymentsModule,
     MailsModule,
     AdminModule,
+    ContactModule,
+    GalleryModule,
+    BlogModule,
   ],
 })
 export class AppModule { }

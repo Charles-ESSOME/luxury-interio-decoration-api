@@ -40,11 +40,27 @@ export class AdminService {
             // 4. Nombre total de produits (Catalogue)
             const totalProducts = await this.productModel.countDocuments();
 
+            // 5. Commandes récentes (5 dernières)
+            const recentOrders = await this.orderModel
+                .find()
+                .sort({ createdAt: -1 })
+                .limit(5)
+                .exec();
+
+            // 6. Prochaines réservations (5 prochaines à partir de maintenant)
+            const nextBookings = await this.bookingModel
+                .find({ date: { $gte: now } })
+                .sort({ date: 1 })
+                .limit(5)
+                .exec();
+
             return {
                 totalRevenue,
                 monthlyOrders,
                 monthlyBookings,
                 totalProducts,
+                recentOrders,
+                nextBookings,
                 lastUpdated: now
             };
         } catch (error) {

@@ -14,9 +14,9 @@ export class CategoriesController {
     constructor(private readonly categoriesService: CategoriesService) { }
 
     @Get()
-    @ApiOperation({ summary: 'Liste des catégories actives' })
+    @ApiOperation({ summary: 'Liste des catégories' })
     findAll() {
-        return this.categoriesService.findAll();
+        return this.categoriesService.findAll(false); // Admin context / Mixed context
     }
 
     @Get(':id')
