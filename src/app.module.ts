@@ -39,7 +39,8 @@ import { BlogModule } from './blog/blog.module';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        uri: 'mongodb://localhost:27017',
+        // Use env when running in Docker/VPS, fallback for local dev.
+        uri: config.get<string>('MONGODB_URI', 'mongodb://localhost:27017/dreadlocks'),
         dbName: 'dreadlocks',
       }),
     }),

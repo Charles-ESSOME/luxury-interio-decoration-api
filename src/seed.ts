@@ -8,7 +8,8 @@
 import mongoose from 'mongoose';
 import * as bcrypt from 'bcryptjs';
 
-const MONGODB_URI = 'mongodb://localhost:27017/dreadlocks';
+const MONGODB_URI =
+    process.env.MONGODB_URI ?? 'mongodb://localhost:27017/dreadlocks';
 
 async function seed() {
     await mongoose.connect(MONGODB_URI);

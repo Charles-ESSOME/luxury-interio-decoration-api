@@ -4,31 +4,96 @@ import { Model } from 'mongoose';
 import mongoose from 'mongoose';
 import { Order, OrderDocument, OrderStatus } from './schemas/order.schema';
 
+import { IsString, IsNumber, IsOptional, ValidateNested, IsArray, Min } from 'class-validator';
+import { Type } from 'class-transformer';
+
+export class OrderItemDto {
+    @IsString()
+    productId: string;
+
+    @IsOptional()
+    @IsString()
+    variantId?: string;
+
+    @IsString()
+    productName: string;
+
+    @IsOptional()
+    @IsString()
+    variantLabel?: string;
+
+    @IsNumber()
+    @Min(1)
+    qty: number;
+
+    @IsNumber()
+    @Min(0)
+    unitPrice: number;
+}
+
+export class ShippingAddressDto {
+    @IsString()
+    firstName: string;
+
+    @IsString()
+    lastName: string;
+
+    @IsString()
+    street: string;
+
+    @IsString()
+    city: string;
+
+    @IsString()
+    country: string;
+
+    @IsOptional()
+    @IsString()
+    zip?: string;
+
+    @IsString()
+    phone: string;
+}
+
 export class CreateOrderDto {
-    items: Array<{
-        productId: string;
-        variantId?: string;
-        productName: string;
-        variantLabel?: string;
-        qty: number;
-        unitPrice: number;
-    }>;
-    shippingAddress: {
-        firstName: string;
-        lastName: string;
-        street: string;
-        city: string;
-        country: string;
-        zip?: string;
-        phone: string;
-    };
+    @IsArray()
+    @ValidateNested({ each: true })
+    @Type(() => OrderItemDto)
+    items: OrderItemDto[];
+
+    @ValidateNested()
+    @Type(() => ShippingAddressDto)
+    shippingAddress: ShippingAddressDto;
+
+    @IsNumber()
+    @Min(0)
     subtotal: number;
+
+    @IsNumber()
+    @Min(0)
     shippingFee: number;
+
+    @IsNumber()
+    @Min(0)
     discount: number;
+
+    @IsNumber()
+    @Min(0)
     totalAmount: number;
+
+    @IsString()
     paymentMethod: string;
+
+    @IsOptional()
+    @IsString()
     couponCode?: string;
+
+    @IsOptional()
+    @IsString()
     notes?: string;
+
+    @IsOptional()
+    @IsString()
     userId?: string;
 }
 

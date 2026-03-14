@@ -1,20 +1,35 @@
 import { PassportStrategy } from '@nestjs/passport';
 import { Strategy, VerifyCallback, Profile } from 'passport-google-oauth20';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
+    private static readonly logger = new Logger(GoogleStrategy.name);
+    private readonly enabled: boolean;
+
     constructor(config: ConfigService) {
+        const clientID = config.get<string>('GOOGLE_CLIENT_ID');
+        const clientSecret = config.get<string>('GOOGLE_CLIENT_SECRET');
+        const callbackURL = config.get<string>('GOOGLE_CALLBACK_URL');
+
+        const enabled = Boolean(clientID && clientSecret && callbackURL);
+
         super({
-            clientID: config.get<string>('GOOGLE_CLIENT_ID', 'placeholder_id'),
-            clientSecret: config.get<string>('GOOGLE_CLIENT_SECRET', 'placeholder_secret'),
-            callbackURL: config.get<string>(
-                'GOOGLE_CALLBACK_URL',
-                'http://localhost:3000/auth/google/callback',
-            ),
+            // Allow the app to boot without Google OAuth in test/staging.
+            // Endpoints will exist but will fail if used when disabled.
+            clientID: clientID ?? 'disabled',
+            clientSecret: clientSecret ?? 'disabled',
+            callbackURL: callbackURL ?? 'http://localhost/auth/google/callback',
             scope: ['email', 'profile'],
         });
+
+        this.enabled = enabled;
+        if (!enabled) {
+            GoogleStrategy.logger.warn(
+                'Google OAuth is disabled (missing GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET/GOOGLE_CALLBACK_URL).',
+            );
+        }
     }
 
     async validate(
@@ -23,6 +38,10 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
         profile: Profile,
         done: VerifyCallback,
     ): Promise<any> {
+        if (!this.enabled) {
+            return done(new Error('Google OAuth is disabled'), false);
+        }
+
         const { id, name, emails, photos } = profile;
         const user = {
             googleId: id,

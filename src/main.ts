@@ -24,8 +24,9 @@ async function bootstrap() {
     origin: [
       config.get<string>('FRONTEND_URL', 'http://localhost:4200'),
       'http://localhost:4203',
-      config.get<string>('FRONTEND_URL', 'http://localhost:5300'),
-      config.get<string>('ADMIN_URL', 'http://localhost:4201'),
+      'http://localhost:5300',
+      'http://localhost:4201',
+      'http://localhost:3000',
       config.get<string>('ADMIN_URL', 'http://localhost:5200'),
     ],
     credentials: true,

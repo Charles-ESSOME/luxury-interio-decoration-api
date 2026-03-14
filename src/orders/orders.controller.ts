@@ -1,6 +1,7 @@
 import {
-    Controller, Get, Post, Patch, Body, Param, Query, UseGuards,
+    Controller, Get, Post, Patch, Body, Param, Query, UseGuards, Req
 } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { OrdersService, CreateOrderDto } from './orders.service';
 import { OrderStatus } from './schemas/order.schema';
@@ -13,12 +14,24 @@ import { UserRole } from '../users/schemas/user.schema';
 @ApiTags('Orders')
 @Controller('orders')
 export class OrdersController {
-    constructor(private readonly ordersService: OrdersService) { }
+    constructor(
+        private readonly ordersService: OrdersService,
+        private readonly jwtService: JwtService
+    ) { }
 
     @Post()
     @ApiOperation({ summary: 'Créer une commande' })
-    create(@Body() dto: CreateOrderDto, @CurrentUser() user?: any) {
-        if (user) dto.userId = user._id.toString();
+    create(@Body() dto: CreateOrderDto, @Req() req: any) {
+        const authHeader = req.headers.authorization;
+        if (authHeader && authHeader.split(' ')[1]) {
+            try {
+                const token = authHeader.split(' ')[1];
+                const decoded = this.jwtService.decode(token) as any;
+                if (decoded && decoded.sub) {
+                    dto.userId = decoded.sub;
+                }
+            } catch (err) { }
+        }
         return this.ordersService.create(dto);
     }
 

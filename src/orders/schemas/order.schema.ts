@@ -13,6 +13,9 @@ export enum OrderStatus {
 }
 
 export enum PaymentMethod {
+    OM_MOMO = 'om_momo',
+    CARD = 'card',
+    PAYPAL = 'paypal',
     STRIPE = 'stripe',
     CINETPAY = 'cinetpay',
     PAYDUNYA = 'paydunya',
