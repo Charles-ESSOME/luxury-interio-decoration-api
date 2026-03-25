@@ -142,7 +142,21 @@ async function seed() {
             });
             console.log(`👤 User created: ${u.email}`);
         } else {
-            console.log(`👤 User exists: ${u.email}`);
+            // Keep demo environments consistent even if the DB already contains users.
+            const set: any = {
+                role: u.role,
+                isActive: true,
+                profile: { firstName: u.firstName, lastName: u.lastName, phone: u.phone },
+                updatedAt: new Date(),
+            };
+            // Ensure the demo admin can always log in with the documented credentials.
+            if (u.role === 'admin') set.passwordHash = passwordHash;
+
+            await db.collection('users').updateOne(
+                { email: u.email },
+                { $set: set },
+            );
+            console.log(`👤 User updated: ${u.email}`);
         }
     }
 

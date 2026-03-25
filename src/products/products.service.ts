@@ -3,6 +3,8 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Product, ProductDocument } from './schemas/product.schema';
 import { CreateProductDto, UpdateProductDto, QueryProductDto } from './dto/product.dto';
+import { ObjectId } from 'mongodb';
+import { createDiacriticRegex } from '../common/utils/search.util';
 
 @Injectable()
 export class ProductsService {
@@ -25,9 +27,21 @@ export class ProductsService {
             sort = 'createdAt',
             order = 'desc',
             featured,
+            status,
         } = query;
 
-        const filter: Record<string, any> = { isActive: true };
+        let filter: Record<string, any> = {};
+
+        if (status === 'active') {
+            filter.isActive = true;
+        } else if (status === 'inactive') {
+            filter.isActive = false;
+        } else if (status === 'all') {
+            // Pas de filtre sur isActive
+        } else {
+            // Comportement par défaut (ex: pour le site client)
+            filter.isActive = true;
+        }
 
         if (category) filter.categoryId = new Types.ObjectId(category);
         if (featured !== undefined) filter.isFeatured = featured;
@@ -36,7 +50,7 @@ export class ProductsService {
             if (minPrice !== undefined) filter.price.$gte = minPrice;
             if (maxPrice !== undefined) filter.price.$lte = maxPrice;
         }
-        if (search) filter.$text = { $search: search };
+        if (search) filter.name = { $regex: createDiacriticRegex(search) };
 
         const sortObj: Record<string, 1 | -1> = {
             [sort]: order === 'asc' ? 1 : -1,
@@ -72,7 +86,7 @@ export class ProductsService {
     }
 
     async findById(id: string): Promise<ProductDocument> {
-        const product = await this.productModel.findById(id).exec();
+        const product = await this.productModel.findById(new ObjectId(id)).exec();
         if (!product) throw new NotFoundException('Produit non trouvé');
         return product;
     }

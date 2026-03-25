@@ -19,6 +19,8 @@ import { AdminModule } from './admin/admin.module';
 import { ContactModule } from './contact/contact.module';
 import { GalleryModule } from './gallery/gallery.module';
 import { BlogModule } from './blog/blog.module';
+import { UploadsModule } from './uploads/uploads.module';
+import { SearchModule } from './search/search.module';
 
 @Module({
   imports: [
@@ -63,6 +65,8 @@ import { BlogModule } from './blog/blog.module';
     ContactModule,
     GalleryModule,
     BlogModule,
+    UploadsModule,
+    SearchModule,
   ],
 })
 export class AppModule { }

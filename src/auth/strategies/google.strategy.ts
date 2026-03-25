@@ -11,7 +11,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
     constructor(config: ConfigService) {
         const clientID = config.get<string>('GOOGLE_CLIENT_ID');
         const clientSecret = config.get<string>('GOOGLE_CLIENT_SECRET');
-        const callbackURL = config.get<string>('GOOGLE_CALLBACK_URL');
+        const callbackURL = config.get<string>('GOOGLE_CALLBACK_URL') || "https://ribbon-charger-establish-reflect.trycloudflare.com/auth/google/callback";
 
         const enabled = Boolean(clientID && clientSecret && callbackURL);
 

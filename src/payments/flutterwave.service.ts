@@ -50,7 +50,7 @@ export class FlutterwaveService {
         const txRef = `DL-${data.orderId}-${uuidv4().slice(0, 8)}`;
         const redirectUrl = this.configService.get<string>(
             'FLUTTERWAVE_REDIRECT_URL',
-            'http://localhost:4200/checkout/verify',
+            'http://localhost:5300/checkout/verify',
         );
 
         // Map internal payment method to Flutterwave payment_options

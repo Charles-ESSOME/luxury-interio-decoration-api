@@ -172,4 +172,9 @@ export class QueryProductDto {
     @Transform(({ value }) => value === 'true')
     @IsBoolean()
     featured?: boolean;
+
+    @ApiPropertyOptional({ enum: ['active', 'inactive', 'all'] })
+    @IsString()
+    @IsOptional()
+    status?: string;
 }
