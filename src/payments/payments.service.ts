@@ -23,6 +23,9 @@ export class PaymentsService {
     }
 
     async createPaymentIntent(amount: number, currency: string = 'eur') {
+        if (!this.stripe) {
+            throw new Error('Stripe is not configured (missing STRIPE_SECRET_KEY)');
+        }
         try {
             const paymentIntent = await this.stripe.paymentIntents.create({
                 amount: Math.round(amount * 100), // amount in cents

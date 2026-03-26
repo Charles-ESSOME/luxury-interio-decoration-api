@@ -50,6 +50,7 @@ class ShippingAddress {
     @Prop({ required: true }) country: string;
     @Prop() zip?: string;
     @Prop({ required: true }) phone: string;
+    @Prop({ required: true }) email: string;
 }
 
 @Schema({ timestamps: true })

@@ -90,6 +90,5 @@ export const ProductSchema = SchemaFactory.createForClass(Product);
 
 // Index pour la recherche full-text
 ProductSchema.index({ name: 'text', description: 'text', tags: 'text' });
-ProductSchema.index({ slug: 1 });
 ProductSchema.index({ categoryId: 1 });
 ProductSchema.index({ isActive: 1 });

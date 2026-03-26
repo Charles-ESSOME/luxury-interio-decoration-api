@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Votre commande est en route !</title>
+    <style>
+        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #f7f7f7; margin: 0; padding: 0; color: #333; }
+        .container { max-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .header { background-color: #000000; padding: 40px 20px; text-align: center; }
+        .header h1 { color: #E1B20F; margin: 0; font-size: 24px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
+        .content { padding: 40px; }
+        .content h2 { color: #000; font-size: 20px; margin-top: 0; }
+        .tracking-box { background-color: #f0fdf4; border: 1px solid #bbf7d0; padding: 25px; margin: 25px 0; border-radius: 12px; text-align: center; }
+        .tracking-number { font-family: monospace; font-size: 22px; font-weight: bold; color: #166534; display: block; margin: 10px 0; letter-spacing: 2px; }
+        .btn { display: inline-block; background-color: #E1B20F; color: #000; text-decoration: none; padding: 12px 25px; border-radius: 4px; font-weight: bold; margin-top: 20px; text-transform: uppercase; font-size: 14px; }
+        .footer { background-color: #f1f1f1; padding: 20px; text-align: center; font-size: 12px; color: #888; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div style="text-align: center; margin-bottom: 15px;">
+                <img src="https://res.cloudinary.com/dztmegbny/image/upload/v1774548558/LOGO_2_oeukta.jpg" alt="Logo" width="100" style="display:inline-block; border-radius: 50%; border: 2px solid #E1B20F;">
+            </div>
+            <h1>Dread Locks by CM²</h1>
+        </div>
+        <div class="content">
+            <h2>Bonne nouvelle {{name}} ! 🚀</h2>
+            <p>Votre commande <strong>#{{orderId}}</strong> a été expédiée et est en route vers vous.</p>
+            
+            <div class="tracking-box">
+                <p style="margin: 0; color: #166534; font-weight: bold; text-transform: uppercase; font-size: 12px;">Numéro de suivi / Code d'expédition</p>
+                <span class="tracking-number">{{trackingNumber}}</span>
+                <p style="margin: 0; font-size: 13px; color: #4b5563;">Utilisez ce code pour suivre l'évolution de votre colis.</p>
+            </div>
+            
+            <p>Notre équipe logistique s'est assurée que vos produits soient emballés avec le plus grand soin.</p>
+            
+            <p style="text-align: center;">
+                <a href="{{frontendUrl}}/auth/profile" class="btn">Voir ma commande</a>
+            </p>
+        </div>
+        <div class="footer">
+            <p>© 2026 Dread Locks by CM². Boutique en ligne.</p>
+            <p>Merci pour votre confiance !</p>
+        </div>
+    </div>
+</body>
+</html>

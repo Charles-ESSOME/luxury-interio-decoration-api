@@ -11,16 +11,16 @@ import { join } from 'path';
             imports: [ConfigModule],
             useFactory: async (config: ConfigService) => ({
                 transport: {
-                    host: config.get('MAIL_HOST'),
-                    port: config.get('MAIL_PORT'),
-                    secure: config.get('MAIL_SECURE') === 'true',
+                    host: 'smtp.resend.com',
+                    port: 465,
+                    secure: true,
                     auth: {
-                        user: config.get('MAIL_USER'),
-                        pass: config.get('MAIL_PASS'),
+                        user: 'resend',
+                        pass: config.get('RESEND_API_KEY'),
                     },
                 },
                 defaults: {
-                    from: '"Dread Locks by CM2" <noreply@dread-locks.com>',
+                    from: `"Dread Locks by CM2" <${config.get('ADMIN_EMAIL_NOREPLY') || "onboarding@resend.dev"}>`,
                 },
                 template: {
                     dir: join(__dirname, 'templates'),

@@ -11,16 +11,16 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
     constructor(config: ConfigService) {
         const clientID = config.get<string>('GOOGLE_CLIENT_ID');
         const clientSecret = config.get<string>('GOOGLE_CLIENT_SECRET');
-        const callbackURL = config.get<string>('GOOGLE_CALLBACK_URL') || "https://ribbon-charger-establish-reflect.trycloudflare.com/auth/google/callback";
+        const callbackURL = config.get<string>('GOOGLE_CALLBACK_URL');
 
         const enabled = Boolean(clientID && clientSecret && callbackURL);
 
         super({
             // Allow the app to boot without Google OAuth in test/staging.
             // Endpoints will exist but will fail if used when disabled.
-            clientID: clientID ?? 'disabled',
-            clientSecret: clientSecret ?? 'disabled',
-            callbackURL: callbackURL ?? 'http://localhost/auth/google/callback',
+            clientID: enabled ? clientID! : 'disabled',
+            clientSecret: enabled ? clientSecret! : 'disabled',
+            callbackURL: enabled ? callbackURL! : 'http://localhost/auth/google/callback',
             scope: ['email', 'profile'],
         });
 

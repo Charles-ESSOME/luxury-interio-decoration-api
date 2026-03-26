@@ -1,4 +1,4 @@
-import { IsString, IsEmail, IsNotEmpty, IsOptional, IsNumber, Min } from 'class-validator';
+import { IsString, IsEmail, IsNotEmpty, IsOptional, IsEnum } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateBookingDto {
@@ -36,4 +36,9 @@ export class CreateBookingDto {
     @IsString()
     @IsOptional()
     notes?: string;
+
+    @ApiProperty({ enum: ['deposit', 'full'], description: 'deposit = 25%, full = 100%' })
+    @IsEnum(['deposit', 'full'])
+    @IsNotEmpty()
+    paymentType: 'deposit' | 'full';
 }

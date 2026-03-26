@@ -5,6 +5,7 @@ import { BookingsService } from './bookings.service';
 import { BookingsController } from './bookings.controller';
 import { Service, ServiceSchema } from '../services-coiffure/schemas/service.schema';
 import { MailsModule } from '../mails/mails.module';
+import { PaymentsModule } from '../payments/payments.module';
 
 @Module({
     imports: [
@@ -13,9 +14,11 @@ import { MailsModule } from '../mails/mails.module';
             { name: Service.name, schema: ServiceSchema }
         ]),
         MailsModule,
+        PaymentsModule,
     ],
     controllers: [BookingsController],
     providers: [BookingsService],
     exports: [BookingsService],
 })
 export class BookingsModule { }
+

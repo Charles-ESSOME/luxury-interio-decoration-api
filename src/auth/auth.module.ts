@@ -8,10 +8,12 @@ import { AuthService } from './auth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { GoogleStrategy } from './strategies/google.strategy';
 import { User, UserSchema } from '../users/schemas/user.schema';
+import { MailsModule } from '../mails/mails.module';
 
 @Module({
     imports: [
         PassportModule.register({ defaultStrategy: 'jwt' }),
+        MailsModule,
         JwtModule.registerAsync({
             imports: [ConfigModule],
             inject: [ConfigService],

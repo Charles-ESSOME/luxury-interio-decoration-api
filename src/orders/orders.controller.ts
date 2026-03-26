@@ -26,7 +26,10 @@ export class OrdersController {
         if (authHeader && authHeader.split(' ')[1]) {
             try {
                 const token = authHeader.split(' ')[1];
-                const decoded = this.jwtService.decode(token) as any;
+                // Prefer signature verification when secret is available.
+                const decoded = process.env.JWT_ACCESS_SECRET
+                    ? (this.jwtService.verify(token, { secret: process.env.JWT_ACCESS_SECRET }) as any)
+                    : (this.jwtService.decode(token) as any);
                 if (decoded && decoded.sub) {
                     dto.userId = decoded.sub;
                 }

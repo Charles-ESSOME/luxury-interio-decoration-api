@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Report de réservation</title>
+    <style>
+        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #f7f7f7; margin: 0; padding: 0; color: #333; }
+        .container { max-w-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .header { background-color: #000000; padding: 40px 20px; text-align: center; }
+        .header h1 { color: #E1B20F; margin: 0; font-size: 28px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; font-style: italic; }
+        .content { padding: 40px; }
+        .content h2 { color: #000; font-size: 22px; margin-top: 0; }
+        .details-box { background-color: #f9f9f9; border-left: 4px solid #3b82f6; padding: 20px; margin: 25px 0; border-radius: 4px; }
+        .details-box p { margin: 10px 0; font-size: 15px; }
+        .details-box strong { color: #000; }
+        .arrow { color: #3b82f6; font-weight: bold; margin: 0 10px; }
+        .footer { background-color: #f1f1f1; padding: 20px; text-align: center; font-size: 12px; color: #888; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div style="text-align: center; margin-bottom: 15px;">
+                <img src="https://res.cloudinary.com/dztmegbny/image/upload/v1774548558/LOGO_2_oeukta.jpg" alt="Dread Locks by CM²" width="100" style="display:inline-block; border-radius: 50%; border: 2px solid #E1B20F;">
+            </div>
+            <h1>Dread Locks by CM²</h1>
+        </div>
+        <div class="content">
+            <h2>Bonjour {{name}},</h2>
+            <p>Votre rendez-vous a bien été modifié selon votre demande. Veuillez noter les nouveaux détails de votre réservation :</p>
+            
+            <div class="details-box">
+                <p><strong>Prestation :</strong> {{service}}</p>
+                <p><strong>Nouvelle Date :</strong> {{newDate}} <span class="arrow">(était {{oldDate}})</span></p>
+                <p><strong>Nouvelle Heure :</strong> {{newTime}} <span class="arrow">(était {{oldTime}})</span></p>
+            </div>
+            
+            <p>Si vous avez déjà payé une avance ou la totalité, celle-line reste valide pour ce nouveau créneau.</p>
+        </div>
+        <div class="footer">
+            <p>© 2026 Dread Locks by CM²</p>
+        </div>
+    </div>
+</body>
+</html>

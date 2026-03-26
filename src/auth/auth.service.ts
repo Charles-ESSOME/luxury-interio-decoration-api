@@ -9,8 +9,10 @@ import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import * as bcrypt from 'bcryptjs';
+import * as crypto from 'crypto';
 import { User, UserDocument, UserRole } from '../users/schemas/user.schema';
 import { RegisterDto, LoginDto } from './dto/auth.dto';
+import { MailsService } from '../mails/mails.service';
 
 @Injectable()
 export class AuthService {
@@ -18,6 +20,7 @@ export class AuthService {
         @InjectModel(User.name) private userModel: Model<UserDocument>,
         private jwtService: JwtService,
         private config: ConfigService,
+        private mailsService: MailsService,
     ) { }
 
     // ── Inscription ──────────────────────────────────────────────────────────────
@@ -111,6 +114,60 @@ export class AuthService {
         const user = await this.userModel.findById(userId).exec();
         if (!user) throw new NotFoundException('Utilisateur non trouvé');
         return user;
+    }
+
+    // ── Mot de passe oublié ──────────────────────────────────────────────────────
+    async forgotPassword(email: string) {
+        const user = await this.userModel.findOne({ email }).exec();
+        if (!user) {
+            // Pour des raisons de sécurité, on ne dit pas si l'email existe ou non, 
+            // mais ici on peut lever une exception car c'est un flux interne.
+            throw new NotFoundException('Aucun utilisateur trouvé avec cet email');
+        }
+
+        const resetToken = crypto.randomBytes(32).toString('hex');
+        const resetPasswordToken = crypto
+            .createHash('sha256')
+            .update(resetToken)
+            .digest('hex');
+
+        user.resetPasswordToken = resetPasswordToken;
+        user.resetPasswordExpires = new Date(Date.now() + 3600000); // 1 heure
+
+        await user.save();
+
+        // Envoyer l'email (on passe le token non hashé au client)
+        await this.mailsService.sendPasswordReset(
+            user.email,
+            user.profile.firstName || 'Client',
+            resetToken
+        );
+
+        return { message: 'Email de réinitialisation envoyé' };
+    }
+
+    async resetPassword(token: string, password: string) {
+        const resetPasswordToken = crypto
+            .createHash('sha256')
+            .update(token)
+            .digest('hex');
+
+        const user = await this.userModel.findOne({
+            resetPasswordToken,
+            resetPasswordExpires: { $gt: new Date() },
+        }).exec();
+
+        if (!user) {
+            throw new UnauthorizedException('Le jeton de réinitialisation est invalide ou a expiré');
+        }
+
+        user.passwordHash = await bcrypt.hash(password, 12);
+        user.resetPasswordToken = undefined;
+        user.resetPasswordExpires = undefined;
+
+        await user.save();
+
+        return { message: 'Mot de passe mis à jour avec succès' };
     }
 
     // ── Méthode privée : génère access + refresh tokens ──────────────────────────

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Paiement confirmé - Réservation</title>
+    <style>
+        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #f7f7f7; margin: 0; padding: 0; color: #333; }
+        .container { max-w-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .header { background-color: #000000; padding: 40px 20px; text-align: center; }
+        .header h1 { color: #E1B20F; margin: 0; font-size: 28px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; font-style: italic; }
+        .content { padding: 40px; }
+        .content h2 { color: #000; font-size: 22px; margin-top: 0; }
+        .details-box { background-color: #f9f9f9; border-left: 4px solid #10b981; padding: 20px; margin: 25px 0; border-radius: 4px; }
+        .details-box p { margin: 10px 0; font-size: 15px; }
+        .details-box strong { color: #000; display: inline-block; width: 140px; }
+        .badge { display: inline-block; background-color: #ecfdf5; color: #047857; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 20px; border: 1px solid #10b981; }
+        .footer { background-color: #f1f1f1; padding: 20px; text-align: center; font-size: 12px; color: #888; }
+        .policy { font-size: 12px; color: #666; background: #fff5f5; padding: 15px; border-radius: 4px; border-left: 3px solid #f87171; margin-top: 30px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div style="text-align: center; margin-bottom: 15px;">
+                <img src="https://res.cloudinary.com/dztmegbny/image/upload/v1774548558/LOGO_2_oeukta.jpg" alt="Dread Locks by CM²" width="100" style="display:inline-block; border-radius: 50%; border: 2px solid #E1B20F;">
+            </div>
+            <h1>Dread Locks by CM²</h1>
+        </div>
+        <div class="content">
+            <div style="text-align: center;">
+                <span class="badge">Paiement Réussi ✓</span>
+            </div>
+            <h2>Bonjour {{name}},</h2>
+            <p>Nous vous confirmons la réception de votre paiement pour votre prochain rendez-vous. Votre créneau est désormais officiellement réservé et bloqué sur notre calendrier exclusif.</p>
+            
+            <div class="details-box">
+                <p><strong>Prestation :</strong> {{service}}</p>
+                <p><strong>Date :</strong> {{date}}</p>
+                <p><strong>Heure :</strong> {{time}}</p>
+                <p><strong>Montant payé :</strong> {{amountPaid}} FCFA {{#if isDeposit}}<span style="color:#666;font-size:13px;">(Acompte de réservation)</span>{{else}}<span style="color:#666;font-size:13px;">(Totalité)</span>{{/if}}</p>
+                {{#if isDeposit}}
+                <p><strong>Reste à payer :</strong> <span style="color:#e91e63; font-weight:bold;">{{remainingAmount}} FCFA</span> <span style="color:#666;font-size:13px;">(Le jour J au salon)</span></p>
+                {{/if}}
+                <p><strong>Réf. Transaction :</strong> <span style="font-family: monospace; color: #666;">{{txRef}}</span></p>
+            </div>
+            
+            <div class="policy">
+                <strong>Politique d'annulation :</strong> En cas d'annulation pure et simple, l'avance de 25% n'est pas remboursée. Toutefois, la modification de la date ou de l'heure est totalement gratuite si elle est effectuée selon nos créneaux disponibles.
+            </div>
+        </div>
+        <div class="footer">
+            <p>© 2026 Dread Locks by CM²</p>
+            <p>Situé en plein cœur de Douala — L'excellence au service de vos locks.</p>
+        </div>
+    </div>
+</body>
+</html>

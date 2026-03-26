@@ -1,29 +1,72 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { MailerService } from '@nestjs-modules/mailer';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class MailsService {
     private readonly logger = new Logger(MailsService.name);
+    private readonly frontendUrl: string;
 
-    constructor(private readonly mailerService: MailerService) { }
+    constructor(
+        private readonly mailerService: MailerService,
+        private readonly configService: ConfigService
+    ) {
+        this.frontendUrl = this.configService.get<string>('FRONTEND_URL') || 'http://localhost:5300';
+    }
 
     async sendBookingConfirmation(email: string, clientName: string, serviceName: string, date: string, time: string) {
         try {
             await this.mailerService.sendMail({
                 to: email,
-                subject: 'Confirmation de votre rendez-vous - Dread Locks by CM2',
-                template: './booking-confirmation', // template name
-                context: {
-                    name: clientName,
-                    service: serviceName,
-                    date,
-                    time,
-                },
+                subject: 'Confirmation de pré-réservation - Dread Locks by CM2',
+                template: './booking-confirmation',
+                context: { name: clientName, service: serviceName, date, time, frontendUrl: this.frontendUrl },
             });
-            this.logger.log(`Booking confirmation email sent to ${email}`);
+            this.logger.log(`Booking pre-confirmation email sent to ${email}`);
         } catch (error) {
-            this.logger.error(`Failed to send booking confirmation email to ${email}: ${error.message}`);
-            // Fallback to simple text if template fails or just log
+            this.logger.error(`Failed to send booking pre-confirmation email: ${error.message}`);
+        }
+    }
+
+    async sendBookingPaymentConfirmed(email: string, clientName: string, serviceName: string, date: string, time: string, amountPaid: number, remainingAmount: number, isDeposit: boolean, txRef: string) {
+        try {
+            await this.mailerService.sendMail({
+                to: email,
+                subject: 'Paiement de réservation confirmé - Dread Locks by CM2',
+                template: './booking-payment-confirmed',
+                context: { name: clientName, service: serviceName, date, time, amountPaid, remainingAmount, isDeposit, txRef, frontendUrl: this.frontendUrl },
+            });
+            this.logger.log(`Booking payment confirmation email sent to ${email}`);
+        } catch (error) {
+            this.logger.error(`Failed to send booking payment confirmation email: ${error.message}`);
+        }
+    }
+
+    async sendBookingRescheduled(email: string, clientName: string, serviceName: string, oldDate: string, oldTime: string, newDate: string, newTime: string) {
+        try {
+            await this.mailerService.sendMail({
+                to: email,
+                subject: 'Report de votre réservation - Dread Locks by CM2',
+                template: './booking-rescheduled',
+                context: { name: clientName, service: serviceName, oldDate, oldTime, newDate, newTime, frontendUrl: this.frontendUrl },
+            });
+            this.logger.log(`Booking rescheduled email sent to ${email}`);
+        } catch (error) {
+            this.logger.error(`Failed to send booking rescheduled email: ${error.message}`);
+        }
+    }
+
+    async sendBookingCancelled(email: string, clientName: string, serviceName: string, date: string, time: string) {
+        try {
+            await this.mailerService.sendMail({
+                to: email,
+                subject: 'Annulation de réservation - Dread Locks by CM2',
+                template: './booking-cancelled',
+                context: { name: clientName, service: serviceName, date, time, frontendUrl: this.frontendUrl },
+            });
+            this.logger.log(`Booking cancelled email sent to ${email}`);
+        } catch (error) {
+            this.logger.error(`Failed to send booking cancelled email: ${error.message}`);
         }
     }
 
@@ -33,22 +76,18 @@ export class MailsService {
                 to: email,
                 subject: `Confirmation de votre commande #${orderId} - Dread Locks by CM2`,
                 template: './order-confirmation',
-                context: {
-                    name: clientName,
-                    orderId,
-                    amount,
-                },
+                context: { name: clientName, orderId, amount, frontendUrl: this.frontendUrl },
             });
             this.logger.log(`Order confirmation email sent to ${email}`);
         } catch (error) {
-            this.logger.error(`Failed to send order confirmation email to ${email}: ${error.message}`);
+            this.logger.error(`Failed to send order confirmation email: ${error.message}`);
         }
     }
 
     async sendContactNotification(name: string, email: string, subject: string, message: string) {
         try {
             await this.mailerService.sendMail({
-                to: 'contact@dreadlocks-cm2.com', // Admin email
+                to: this.configService.get<string>('MAIL_FROM') || 'contact@dreadlocksbycm2.com',
                 subject: `[Contact] ${subject} — de ${name}`,
                 html: `
                     <h2>Nouveau message de contact</h2>
@@ -62,6 +101,72 @@ export class MailsService {
             this.logger.log(`Contact notification email sent for ${name} (${email})`);
         } catch (error) {
             this.logger.error(`Failed to send contact notification: ${error.message}`);
+        }
+    }
+
+    async sendAdminCancelRequest(booking: any, reason: string) {
+        try {
+            const adminEmails = this.configService.get<string>('ADMIN_EMAILS') || 'jutheaucharles1@gmail.com';
+            await this.mailerService.sendMail({
+                to: adminEmails.split(','),
+                subject: `[URGENT] Demande d'annulation - ${booking.clientName}`,
+                template: './admin-cancel-request',
+                context: {
+                    name: booking.clientName,
+                    service: (booking.serviceId as any)?.name || 'Service',
+                    date: booking.slotDate,
+                    time: booking.slotTime,
+                    reason,
+                    bookingId: booking._id,
+                    frontendUrl: this.frontendUrl
+                },
+            });
+            this.logger.log(`Admin cancellation request email sent for booking ${booking._id}`);
+        } catch (error) {
+            this.logger.error(`Failed to send admin cancellation request email: ${error.message}`);
+        }
+    }
+
+    async sendCancelRequestReceived(email: string, clientName: string, serviceName: string, date: string, time: string) {
+        try {
+            await this.mailerService.sendMail({
+                to: email,
+                subject: "Demande d'annulation reçue - Dread Locks by CM2",
+                template: './client-cancel-request-received',
+                context: { name: clientName, service: serviceName, date, time, frontendUrl: this.frontendUrl },
+            });
+            this.logger.log(`Client cancellation request received email sent to ${email}`);
+        } catch (error) {
+            this.logger.error(`Failed to send client cancellation request received email: ${error.message}`);
+        }
+    }
+
+    async sendOrderShipped(email: string, clientName: string, orderId: string, trackingNumber: string) {
+        try {
+            await this.mailerService.sendMail({
+                to: email,
+                subject: `Votre commande #${orderId} a été expédiée ! 🚀`,
+                template: './order-shipped',
+                context: { name: clientName, orderId, trackingNumber, frontendUrl: this.frontendUrl },
+            });
+            this.logger.log(`Order shipped email sent to ${email} for order ${orderId}`);
+        } catch (error) {
+            this.logger.error(`Failed to send order shipped email: ${error.message}`);
+        }
+    }
+
+    async sendPasswordReset(email: string, clientName: string, token: string) {
+        try {
+            const resetUrl = `${this.frontendUrl}/auth/reset-password?token=${token}`;
+            await this.mailerService.sendMail({
+                to: email,
+                subject: 'Réinitialisation de votre mot de passe - Dread Locks by CM2',
+                template: './password-reset',
+                context: { name: clientName, resetUrl, frontendUrl: this.frontendUrl },
+            });
+            this.logger.log(`Password reset email sent to ${email}`);
+        } catch (error) {
+            this.logger.error(`Failed to send password reset email: ${error.message}`);
         }
     }
 }

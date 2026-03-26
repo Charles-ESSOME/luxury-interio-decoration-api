@@ -56,6 +56,12 @@ export class User {
 
     @Prop({ default: true })
     isActive: boolean;
+
+    @Prop()
+    resetPasswordToken?: string;
+
+    @Prop()
+    resetPasswordExpires?: Date;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

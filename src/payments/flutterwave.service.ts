@@ -53,15 +53,8 @@ export class FlutterwaveService {
             'http://localhost:5300/checkout/verify',
         );
 
-        // Map internal payment method to Flutterwave payment_options
-        let paymentOptions = 'card';
-        if (data.paymentMethod === 'om_momo') {
-            paymentOptions = 'mobilemoneycm';
-        } else if (data.paymentMethod === 'paypal') {
-            paymentOptions = 'paypal';
-        } else {
-            paymentOptions = 'card';
-        }
+        // Map payment method: Mobile Money (XAF zone) or Card
+        const paymentOptions = data.paymentMethod === 'om_momo' ? 'mobilemoneyxaf' : 'card';
 
         const payload = {
             tx_ref: txRef,
@@ -150,7 +143,7 @@ export class FlutterwaveService {
 
         // Verify the transaction
         if (payload.event === 'charge.completed' && payload.data?.id) {
-            return this.verifyTransaction(payload.data.id.toString());
+            return await this.verifyTransaction(payload.data.id.toString());
         }
 
         return { status: 'ignored', event: payload.event };

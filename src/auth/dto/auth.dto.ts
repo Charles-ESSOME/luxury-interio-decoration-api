@@ -50,3 +50,24 @@ export class RefreshDto {
     @IsString()
     refreshToken: string;
 }
+
+export class ForgotPasswordDto {
+    @ApiProperty({ example: 'john.doe@example.com' })
+    @IsEmail()
+    @IsNotEmpty()
+    email: string;
+}
+
+export class ResetPasswordDto {
+    @ApiProperty({ example: 'SecurePass123!', minLength: 8 })
+    @IsString()
+    @MinLength(8)
+    @MaxLength(64)
+    @IsNotEmpty()
+    password: string;
+
+    @ApiProperty()
+    @IsString()
+    @IsNotEmpty()
+    token: string;
+}

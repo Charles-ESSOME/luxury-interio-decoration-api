@@ -3,7 +3,6 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Product, ProductDocument } from './schemas/product.schema';
 import { CreateProductDto, UpdateProductDto, QueryProductDto } from './dto/product.dto';
-import { ObjectId } from 'mongodb';
 import { createDiacriticRegex } from '../common/utils/search.util';
 
 @Injectable()
@@ -86,9 +85,17 @@ export class ProductsService {
     }
 
     async findById(id: string): Promise<ProductDocument> {
-        const product = await this.productModel.findById(new ObjectId(id)).exec();
+        // Use Mongoose's ObjectId type to keep typings consistent with the Model.
+        const product = await this.productModel.findById(new Types.ObjectId(id)).exec();
         if (!product) throw new NotFoundException('Produit non trouvé');
         return product;
+    }
+
+    async findManyByIds(ids: string[]): Promise<ProductDocument[]> {
+        const objectIds = ids
+            .filter(Boolean)
+            .map((id) => new Types.ObjectId(id));
+        return this.productModel.find({ _id: { $in: objectIds } }).exec();
     }
 
     async update(id: string, dto: UpdateProductDto): Promise<ProductDocument> {

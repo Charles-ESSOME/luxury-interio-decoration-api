@@ -50,10 +50,42 @@ export class BookingsController {
 
     @Post()
     @UseGuards(OptionalJwtAuthGuard)
-    @ApiOperation({ summary: 'Create a new booking' })
+    @ApiOperation({ summary: 'Create a new booking (returns amount to pay)' })
     async create(@Body() createBookingDto: CreateBookingDto, @Req() req: any) {
-        // En Phase 6 on permet la création sans auth, mais on lie l'ID si connecté
         const userId = req.user ? req.user._id : undefined;
         return this.bookingsService.create(createBookingDto, userId);
+    }
+
+    @Post(':id/confirm-payment')
+    @ApiOperation({ summary: 'Confirm Flutterwave payment for a booking' })
+    async confirmPayment(
+        @Param('id') id: string,
+        @Body() data: { transactionId: string },
+    ) {
+        return this.bookingsService.confirmPayment(id, data.transactionId);
+    }
+
+    @Patch(':id/reschedule')
+    @UseGuards(OptionalJwtAuthGuard)
+    @ApiOperation({ summary: 'Reschedule a booking to a new date/time' })
+    async reschedule(
+        @Param('id') id: string,
+        @Body() data: { slotDate: string; slotTime: string },
+        @Req() req: any,
+    ) {
+        const userId = req.user ? req.user._id : undefined;
+        return this.bookingsService.reschedule(id, data.slotDate, data.slotTime, userId);
+    }
+
+    @Patch(':id/request-cancel')
+    @UseGuards(OptionalJwtAuthGuard)
+    @ApiOperation({ summary: 'Request a booking cancellation' })
+    async requestCancel(
+        @Param('id') id: string,
+        @Body() data: { reason: string },
+        @Req() req: any,
+    ) {
+        const userId = req.user ? req.user._id : undefined;
+        return this.bookingsService.requestCancel(id, data.reason, userId);
     }
 }

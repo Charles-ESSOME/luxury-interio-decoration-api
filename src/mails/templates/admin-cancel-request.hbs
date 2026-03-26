@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>ALERTE : Demande d'annulation</title>
+    <style>
+        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #fff5f5; margin: 0; padding: 0; color: #333; }
+        .container { max-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; border: 2px solid #f87171; }
+        .header { background-color: #000000; padding: 30px; text-align: center; }
+        .header h1 { color: #f87171; margin: 0; font-size: 22px; font-weight: 900; text-transform: uppercase; }
+        .content { padding: 40px; }
+        .reason-box { background-color: #fef2f2; border: 1px dashed #f87171; padding: 20px; margin: 25px 0; font-style: italic; color: #b91c1c; }
+        .btn { display: inline-block; background-color: #000; color: #E1B20F; text-decoration: none; padding: 12px 25px; border-radius: 4px; font-weight: bold; margin-top: 20px; }
+        .footer { background-color: #f1f1f1; padding: 20px; text-align: center; font-size: 11px; color: #999; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div style="text-align: center; margin-bottom: 15px;">
+                <img src="https://res.cloudinary.com/dztmegbny/image/upload/v1774548558/LOGO_2_oeukta.jpg" alt="Logo" width="100" style="display:inline-block; border-radius: 50%; border: 2px solid #E1B20F;">
+            </div>
+            <h1>Dread Locks by CM²</h1>
+        </div>
+        <div class="content">
+            <p>Une nouvelle demande d'annulation vient d'être soumise par <strong>{{name}}</strong>.</p>
+            
+            <div style="font-size: 14px; margin-bottom: 20px;">
+                <p><strong>Prestation :</strong> {{service}}</p>
+                <p><strong>Date du RDV :</strong> {{date}} à {{time}}</p>
+            </div>
+
+            <p><strong>Motif invoqué par le client :</strong></p>
+            <div class="reason-box">
+                "{{reason}}"
+            </div>
+            
+            <p style="text-align: center;">
+                <a href="{{frontendUrl}}/admin/bookings" class="btn">Gérer dans le Backoffice</a>
+            </p>
+        </div>
+        <div class="footer">
+            <p>Ceci est une notification automatique destinée aux administrateurs de Dread Locks by CM².</p>
+        </div>
+    </div>
+</body>
+</html>
