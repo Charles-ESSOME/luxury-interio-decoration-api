@@ -1,5 +1,5 @@
 /**
- * Seed Script — Dread-Locks by CM²
+ * Seed Script — Luxury Interior Decoration
  * Populate MongoDB with demo data ONLY if it doesn't already exist.
  *
  * Usage: npx ts-node src/seed.ts
@@ -9,7 +9,7 @@ import mongoose from 'mongoose';
 import * as bcrypt from 'bcryptjs';
 
 const MONGODB_URI =
-    process.env.MONGODB_URI ?? 'mongodb://localhost:27017/dreadlocks';
+    process.env.MONGODB_URI ?? 'mongodb://localhost:27017/luxury-interior';
 
 async function seed() {
     await mongoose.connect(MONGODB_URI);
@@ -17,16 +17,13 @@ async function seed() {
 
     const db = mongoose.connection.db!;
 
-    // ── Clean existing data DISABLED as requested ─────────────────────────────
-    console.log('ℹ️ Data preservation active: only missing data will be added.');
-
     // ── Categories ────────────────────────────────────────────────────────────
     const categoryData = [
-        { name: 'Dreadlocks', slug: 'dreadlocks', description: 'Produits pour la création et l\'entretien des dreadlocks', sortOrder: 1, isActive: true },
-        { name: 'Accessoires', slug: 'accessoires', description: 'Accessoires pour dreadlocks : perles, élastiques, bonnets', sortOrder: 2, isActive: true },
-        { name: 'Bijoux', slug: 'bijoux', description: 'Bijoux spéciaux pour orner vos locks', sortOrder: 3, isActive: true },
-        { name: 'Produits d\'entretien', slug: 'produits-entretien', description: 'Shampoings, huiles et soins pour locks', sortOrder: 4, isActive: true },
-        { name: 'Autres', slug: 'autres', description: 'Autres articles', sortOrder: 5, isActive: true },
+        { name: 'Salon', slug: 'salon', description: 'Canapés, tables basses et fauteuils pour votre séjour', sortOrder: 1, isActive: true },
+        { name: 'Luminaires', slug: 'luminaires', description: 'Lampes, suspensions et lustres designs', sortOrder: 2, isActive: true },
+        { name: 'Chambre', slug: 'chambre', description: 'Lits, tables de chevet et rangements élégants', sortOrder: 3, isActive: true },
+        { name: 'Accessoires', slug: 'accessoires', description: 'Vases, miroirs et objets de décoration', sortOrder: 4, isActive: true },
+        { name: 'Bureau', slug: 'bureau', description: 'Mobilier de bureau ergonomique et luxueux', sortOrder: 5, isActive: true },
     ];
 
     const catMap: Record<string, any> = {};
@@ -49,30 +46,30 @@ async function seed() {
     // ── Products ──────────────────────────────────────────────────────────────
     const products = [
         {
-            name: 'Shampoing Locks Naturel',
-            slug: 'shampoing-locks-naturel',
-            description: 'Shampoing bio spécialement conçu pour nettoyer en profondeur les dreadlocks sans laisser de résidus.',
-            categorySlug: 'produits-entretien',
-            price: 15000,
-            stock: 50,
+            name: 'Canapé Velvet Royal',
+            slug: 'canape-velvet-royal',
+            description: 'Un canapé en velours bleu profond avec des pieds en laiton, alliant confort extrême et design sophistiqué.',
+            categorySlug: 'salon',
+            price: 1200000,
+            stock: 10,
             isFeatured: true,
         },
         {
-            name: 'Huile Hydratante Locks',
-            slug: 'huile-hydratante-locks',
-            description: 'Huile nourrissante à base de jojoba, ricin et coco.',
-            categorySlug: 'produits-entretien',
-            price: 12000,
-            stock: 35,
+            name: 'Suspension Cristale Moderne',
+            slug: 'suspension-cristale-moderne',
+            description: 'Lustre minimaliste en cristal et structure noire mate, parfait pour une salle à manger.',
+            categorySlug: 'luminaires',
+            price: 450000,
+            stock: 15,
             isFeatured: true,
         },
         {
-            name: 'Kit Crochet Dreadlocks',
-            slug: 'kit-crochet-dreadlocks',
-            description: 'Ensemble complet de crochets de différentes tailles.',
-            categorySlug: 'dreadlocks',
-            price: 8500,
-            stock: 20,
+            name: 'Table Basse Marbre Blanc',
+            slug: 'table-basse-marbre-blanc',
+            description: 'Table basse en marbre de Carrare véritable et base en acier inoxydable doré.',
+            categorySlug: 'salon',
+            price: 850000,
+            stock: 5,
             isFeatured: true,
         }
     ];
@@ -83,7 +80,7 @@ async function seed() {
             await db.collection('products').insertOne({
                 ...p,
                 categoryId: catMap[p.categorySlug],
-                images: [{ url: 'https://images.unsplash.com/photo-1631729371254-42c2892f0e6e?w=600', alt: p.name, isPrimary: true }],
+                images: [{ url: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=800', alt: p.name, isPrimary: true }],
                 isActive: true,
                 variants: [],
                 createdAt: new Date(),
@@ -97,9 +94,9 @@ async function seed() {
 
     // ── Services ──────────────────────────────────────────────────────────────
     const services = [
-        { name: 'Création de Dreads', price: 75000, durationMin: 240 },
-        { name: 'Entretien Racines', price: 25000, durationMin: 90 },
-        { name: 'Lavage Profond & Détox', price: 15000, durationMin: 60 }
+        { name: 'Conseil Déco Personnalisé', price: 150000, durationMin: 90 },
+        { name: 'Planification d\'Espace 3D', price: 300000, durationMin: 180 },
+        { name: 'Home Staging Complet', price: 1000000, durationMin: 480 }
     ];
 
     for (const s of services) {
@@ -107,25 +104,25 @@ async function seed() {
         if (!existing) {
             await db.collection('services').insertOne({
                 ...s,
-                description: 'Service professionnel Dreadlocks par CM2',
+                description: 'Expertise en design d\'intérieur par Luxury Interior',
                 isActive: true,
                 isBookableOnline: true,
                 createdAt: new Date(),
                 updatedAt: new Date()
             });
-            console.log(`💇 Service created: ${s.name}`);
+            console.log(`🛋️ Service created: ${s.name}`);
         } else {
-            console.log(`💇 Service exists: ${s.name}`);
+            console.log(`🛋️ Service exists: ${s.name}`);
         }
     }
 
     // ── Users ─────────────────────────────────────────────────────────────────
     const users = [
-        { email: 'admin@dreadlocks-cm2.com', role: 'admin', firstName: 'Admin', lastName: 'CM2', phone: '+237 699 99 99 99' },
-        { email: 'marie@test.com', role: 'client', firstName: 'Marie', lastName: 'Njoya', phone: '+237 677 77 77 77' }
+        { email: 'admin@luxury-interior.com', role: 'admin', firstName: 'Admin', lastName: 'Luxury', phone: '+237 600 00 00 00' },
+        { email: 'client@test.com', role: 'client', firstName: 'Jean', lastName: 'Dupont', phone: '+237 611 11 11 11' }
     ];
 
-    const passwordHash = await bcrypt.hash('admin123', 12);
+    const passwordHash = await bcrypt.hash('luxury123', 12);
 
     for (const u of users) {
         const existing = await db.collection('users').findOne({ email: u.email });
@@ -135,21 +132,19 @@ async function seed() {
                 passwordHash,
                 role: u.role,
                 profile: { firstName: u.firstName, lastName: u.lastName, phone: u.phone },
-                addresses: u.role === 'client' ? [{ label: 'Domicile', street: 'Bonamoussadi', city: 'Douala', country: 'Cameroun', isDefault: true }] : [],
+                addresses: u.role === 'client' ? [{ label: 'Domicile', street: 'Bastos', city: 'Yaoundé', country: 'Cameroun', isDefault: true }] : [],
                 isActive: true,
                 createdAt: new Date(),
                 updatedAt: new Date()
             });
             console.log(`👤 User created: ${u.email}`);
         } else {
-            // Keep demo environments consistent even if the DB already contains users.
             const set: any = {
                 role: u.role,
                 isActive: true,
                 profile: { firstName: u.firstName, lastName: u.lastName, phone: u.phone },
                 updatedAt: new Date(),
             };
-            // Ensure the demo admin can always log in with the documented credentials.
             if (u.role === 'admin') set.passwordHash = passwordHash;
 
             await db.collection('users').updateOne(
@@ -163,64 +158,17 @@ async function seed() {
     // ── Gallery ───────────────────────────────────────────────────────────────
     const galleryItems = [
         {
-            title: 'Braided Dreadlocks Premium',
+            title: 'Salon Minimaliste Moderne',
             type: 'image',
-            url: 'https://images.unsplash.com/photo-1620331311520-246422fd82f9?w=800',
-            category: 'locks',
-            socialLink: 'https://www.instagram.com/explore/tags/dreadlocks/',
+            url: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=800',
+            category: 'living-room',
             isActive: true
         },
         {
-            title: 'Tutoriel reprise de racines TikTok',
-            type: 'iframe',
-            url: 'https://www.tiktok.com/embed/v2/7140938638144081158',
-            category: 'locks',
-            socialLink: 'https://www.tiktok.com/@dreadlockstyle/video/7140938638144081158',
-            isActive: true
-        },
-        {
-            title: 'Locks tressées Style Chic',
+            title: 'Chambre à Coucher Luxueuse',
             type: 'image',
-            url: 'https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?w=800',
-            category: 'locks',
-            socialLink: 'https://www.instagram.com/p/CwpC5_tN_sK/',
-            isActive: true
-        },
-        {
-            title: 'Tresses africaines complexes',
-            type: 'image',
-            url: 'https://images.unsplash.com/photo-1522337094135-0592630511bc?w=800',
-            category: 'tresses',
-            isActive: true
-        },
-        {
-            title: 'Dreadlocks tressées - Salon CM2',
-            type: 'image',
-            url: 'https://images.unsplash.com/photo-1605497746444-13061b1f1481?w=800',
-            category: 'locks',
-            isActive: true
-        },
-        {
-            title: 'Avant/Après Locks Insta',
-            type: 'iframe',
-            url: 'https://www.instagram.com/p/CwY1b_nN_sK/embed',
-            category: 'locks',
-            socialLink: 'https://www.instagram.com/p/CwY1b_nN_sK/',
-            isActive: true
-        },
-        {
-            title: 'Comment laver ses locks (Youtube)',
-            type: 'iframe',
-            url: 'https://www.youtube.com/embed/5qap5aO4i9A',
-            category: 'education',
-            socialLink: 'https://www.youtube.com/watch?v=5qap5aO4i9A',
-            isActive: true
-        },
-        {
-            title: 'Soin cuir chevelu detox',
-            type: 'image',
-            url: 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?w=800',
-            category: 'soins',
+            url: 'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?w=800',
+            category: 'bedroom',
             isActive: true
         }
     ];
@@ -242,31 +190,18 @@ async function seed() {
     // ── Blog Posts ────────────────────────────────────────────────────────────
     const blogPosts = [
         {
-            title: 'Comment entretenir ses dreadlocks au quotidien',
-            slug: 'entretien-quotidien-dreadlocks',
+            title: 'Les tendances du design d\'intérieur en 2026',
+            slug: 'tendances-design-2026',
             content: `
-                <h2>Les bases de l'entretien</h2>
-                <p>L'entretien des dreadlocks demande de la patience et les bons produits...</p>
-                <h3>Le lavage</h3>
-                <p>Contrairement aux idées reçues, il est crucial de laver ses locks régulièrement...</p>
+                <h2>Le retour au naturel</h2>
+                <p>En 2026, la tendance est aux matériaux durables et organiques...</p>
+                <h3>Le minimalisme chaleureux</h3>
+                <p>Évitez les espaces froids et privilégiez les textures riches...</p>
             `,
-            excerpt: 'Apprenez les gestes essentiels pour garder des locks saines et propres.',
-            author: 'Admin CM2',
-            mainImage: 'https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?w=1200',
-            tags: ['entretien', 'locks', 'conseils'],
-            isActive: true
-        },
-        {
-            title: 'Tendances Coiffure 2026 : Le retour des locks tressées',
-            slug: 'tendances-2026-locks-tressees',
-            content: `
-                <h2>Pourquoi choisir les locks tressées ?</h2>
-                <p>Cette année, la tendance est au mélange des styles...</p>
-            `,
-            excerpt: 'Découvrez pourquoi les locks tressées sont la coiffure protectrice phare de la saison.',
-            author: 'Salomé CM2',
-            mainImage: 'https://images.unsplash.com/photo-1620331311520-246422fd82f9?w=1200',
-            tags: ['mode', 'tresses', '2026'],
+            excerpt: 'Découvrez les styles, couleurs et matériaux qui définiront nos intérieurs cette année.',
+            author: 'Expert Luxury',
+            mainImage: 'https://images.unsplash.com/photo-1616489953149-86ec121482b6?w=1200',
+            tags: ['design', 'tendances', '2026'],
             isActive: true
         }
     ];

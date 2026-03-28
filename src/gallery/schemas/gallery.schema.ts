@@ -14,7 +14,7 @@ export class GalleryItem {
   @Prop({ required: true })
   url: string;
 
-  @Prop({ required: true, enum: ['locks', 'tresses', 'soins', 'education'] })
+  @Prop({ required: true, enum: ['salon', 'chambre', 'decoration', 'conseils'] })
   category: string;
 
   @Prop()

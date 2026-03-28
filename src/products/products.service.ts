@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Product, ProductDocument } from './schemas/product.schema';
+import { Category, CategoryDocument } from '../categories/schemas/category.schema';
 import { CreateProductDto, UpdateProductDto, QueryProductDto } from './dto/product.dto';
 import { createDiacriticRegex } from '../common/utils/search.util';
 
@@ -9,6 +10,7 @@ import { createDiacriticRegex } from '../common/utils/search.util';
 export class ProductsService {
     constructor(
         @InjectModel(Product.name) private productModel: Model<ProductDocument>,
+        @InjectModel(Category.name) private categoryModel: Model<CategoryDocument>,
     ) { }
 
     async create(dto: CreateProductDto): Promise<ProductDocument> {
@@ -42,7 +44,19 @@ export class ProductsService {
             filter.isActive = true;
         }
 
-        if (category) filter.categoryId = new Types.ObjectId(category);
+        if (category) {
+            if (Types.ObjectId.isValid(category)) {
+                filter.categoryId = { $in: [new Types.ObjectId(category), category.toString()] };
+            } else {
+                const cat = await this.categoryModel.findOne({ slug: category }).exec();
+                if (cat) {
+                    filter.categoryId = cat._id;
+                } else {
+                    filter.categoryId = new Types.ObjectId(); // Not found, force empty list
+                }
+            }
+        }
+
         if (featured !== undefined) filter.isFeatured = featured;
         if (minPrice !== undefined || maxPrice !== undefined) {
             filter.price = {};

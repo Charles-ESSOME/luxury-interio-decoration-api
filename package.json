@@ -1,5 +1,5 @@
 {
-  "name": "backend",
+  "name": "luxury-interior-backend",
   "version": "0.0.1",
   "description": "",
   "author": "",
@@ -18,8 +18,8 @@
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
-    "seed:dreadlocks": "node scripts/seed_dreadlocks.js",
-    "seed:data": "node src/seed.ts"
+    "seed:data": "node src/seed.ts",
+    "seed:decoration": "node scripts/seed_interior_decoration.js"
   },
   "dependencies": {
     "@nestjs-modules/mailer": "^2.0.2",

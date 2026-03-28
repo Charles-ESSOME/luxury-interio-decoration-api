@@ -23,7 +23,7 @@ async function bootstrap() {
   app.enableCors({
     origin: [
       config.get<string>('FRONTEND_URL', 'http://localhost:4200'),
-      'http://localhost:4203',
+      'http://localhost:4200',
       'http://localhost:5300',
       'http://localhost:4201',
       'http://localhost:3000',
@@ -34,7 +34,7 @@ async function bootstrap() {
 
   // Swagger API Docs
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('Dread-Locks-by-CM2 API')
+    .setTitle('Luxury Interior API')
     .setDescription('API du site e-commerce Dread-Locks-by-CM2')
     .setVersion('1.0')
     .addBearerAuth(
@@ -56,7 +56,7 @@ async function bootstrap() {
 
   const port = config.get<number>('APP_PORT', 3000);
   await app.listen(port);
-  console.log(`🚀 Dread-Locks API démarrée sur http://localhost:${port}`);
+  console.log(`🚀 Luxury Interior démarrée sur http://localhost:${port}`);
   console.log(`📚 Swagger disponible sur http://localhost:${port}/api`);
 }
 bootstrap();

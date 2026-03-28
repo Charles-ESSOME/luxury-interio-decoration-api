@@ -43,8 +43,8 @@ import { LoggerMiddleware } from './common/middlewares/logger.middleware';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         // Use env when running in Docker/VPS, fallback for local dev.
-        uri: config.get<string>('MONGODB_URI', 'mongodb://localhost:27017/dreadlocks'),
-        dbName: 'dreadlocks',
+        uri: config.get<string>('MONGODB_URI', 'mongodb://localhost:27017/luxury-interior'),
+        dbName: config.get<string>('DB_NAME', 'luxury-interior'),
       }),
     }),
 
