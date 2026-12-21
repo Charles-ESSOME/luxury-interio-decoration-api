@@ -1,0 +1,162 @@
+# Pipeline CI/CD : tests + build -> image Docker (GHCR) -> déploiement SSH sur le serveur.
+#
+# Hypothèse d'hébergement (à confirmer) : un serveur Linux (VPS) avec Docker Compose,
+# qui fait tourner la pile décrite dans deploy/docker-compose.prod.yml du dépôt API
+# (services mongodb, redis, backend, frontend, admin).
+#
+# Le déploiement ne s'exécute que si la variable de dépôt DEPLOY_ENABLED vaut "true".
+# Secrets attendus (environnement GitHub "production") :
+#   DEPLOY_HOST     IP ou nom du serveur
+#   DEPLOY_USER     utilisateur SSH (membre du groupe docker)
+#   DEPLOY_SSH_KEY  clé privée SSH (format OpenSSH)
+#   DEPLOY_PATH     dossier de la pile sur le serveur (ex. /opt/luxury-interior)
+#   DEPLOY_PORT     (optionnel) port SSH, 22 par défaut
+
+name: CI/CD
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '22'
+  SERVICE: backend
+
+jobs:
+  ci:
+    name: Tests et build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci --legacy-peer-deps
+
+      # Le code n'est pas encore aligné sur Prettier/ESLint (≈3 300 erreurs) : le lint
+      # est informatif pour l'instant. Passer continue-on-error à false une fois nettoyé.
+      - name: Lint (informatif)
+        run: npx eslint "src/**/*.ts" "test/**/*.ts"
+        continue-on-error: true
+
+      - name: Tests unitaires
+        run: npm test -- --ci
+
+      - name: Build
+        run: npm run build
+
+  docker:
+    name: Image Docker
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.image.outputs.name }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Nom de l'image (minuscules)
+        id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Connexion à GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.image.outputs.name }}
+          tags: |
+            type=sha,format=long
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      # Sur une PR l'image est construite pour vérifier le Dockerfile, sans être publiée.
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.prod
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Déploiement production
+    needs: docker
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/v')) && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+      IMAGE: ${{ needs.docker.outputs.image }}:sha-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Préparer SSH
+        run: |
+          for v in DEPLOY_HOST DEPLOY_USER DEPLOY_PATH; do
+            [ -n "${!v}" ] || { echo "::error::Secret $v manquant"; exit 1; }
+          done
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$DEPLOY_PORT" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Envoyer le fichier docker-compose sur le serveur
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH'"
+          scp -i ~/.ssh/deploy_key -P "$DEPLOY_PORT" deploy/docker-compose.prod.yml "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/docker-compose.prod.yml"
+          ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "test -f '$DEPLOY_PATH/.env.prod'" \
+            || { echo "::error::$DEPLOY_PATH/.env.prod absent sur le serveur (voir deploy/README.md)"; exit 1; }
+      - name: Mettre à jour le service ${{ env.SERVICE }}
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" \
+            "DEPLOY_PATH='$DEPLOY_PATH' SERVICE='$SERVICE' IMAGE='$IMAGE' GHCR_USER='$GHCR_USER' GHCR_TOKEN='$GHCR_TOKEN' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd "$DEPLOY_PATH"
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+          var="$(echo "$SERVICE" | tr '[:lower:]' '[:upper:]')_IMAGE"
+          touch .env.images
+          grep -v "^${var}=" .env.images > .env.images.tmp || true
+          echo "${var}=${IMAGE}" >> .env.images.tmp
+          mv .env.images.tmp .env.images
+          docker compose --env-file .env.prod --env-file .env.images -f docker-compose.prod.yml pull "$SERVICE"
+          docker compose --env-file .env.prod --env-file .env.images -f docker-compose.prod.yml up -d "$SERVICE"
+          docker logout ghcr.io
+          docker image prune -f
+          REMOTE
