@@ -2,7 +2,11 @@
 # Les images viennent de GHCR ; chaque workflow écrit le tag déployé dans .env.images.
 #
 # Lancement manuel sur le serveur :
-#   docker compose --env-file .env.prod --env-file .env.images -f docker-compose.prod.yml up -d
+#   docker compose -p luxury-interior-decoration --env-file .env.prod --env-file .env.images -f docker-compose.ghcr.yml up -d
+#
+# Nom distinct de docker-compose.prod.yml (version « build depuis les sources » déjà
+# présente sur le serveur) pour ne pas l'écraser. Mêmes noms de services, de conteneurs
+# et de volumes : les données Mongo et les uploads existants sont repris tels quels.
 
 services:
   mongodb:
