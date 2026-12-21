@@ -155,6 +155,32 @@ export class MailsService {
         }
     }
 
+    async sendReferralNewOrder(email: string, clientName: string, refereeName: string, bonusAmount: number) {
+        try {
+            await this.mailerService.sendMail({
+                to: email,
+                subject: 'Une commande a été passée avec votre code de parrainage',
+                template: './referral-new-order',
+                context: { name: clientName, refereeName, bonusAmount, frontendUrl: this.frontendUrl },
+            });
+        } catch (error) {
+            this.logger.error(`Failed to send referral new order email: ${error.message}`);
+        }
+    }
+
+    async sendReferralValidated(email: string, clientName: string, bonusAmount: number, balance: number) {
+        try {
+            await this.mailerService.sendMail({
+                to: email,
+                subject: 'Votre bonus de parrainage est disponible',
+                template: './referral-validated',
+                context: { name: clientName, bonusAmount, balance, frontendUrl: this.frontendUrl },
+            });
+        } catch (error) {
+            this.logger.error(`Failed to send referral validated email: ${error.message}`);
+        }
+    }
+
     async sendPasswordReset(email: string, clientName: string, token: string) {
         try {
             const resetUrl = `${this.frontendUrl}/auth/reset-password?token=${token}`;

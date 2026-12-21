@@ -13,6 +13,7 @@ import * as crypto from 'crypto';
 import { User, UserDocument, UserRole } from '../users/schemas/user.schema';
 import { RegisterDto, LoginDto } from './dto/auth.dto';
 import { MailsService } from '../mails/mails.service';
+import { buildReferralCode, normalizeReferralCode } from '../referrals/referral-code.util';
 
 @Injectable()
 export class AuthService {
@@ -29,9 +30,21 @@ export class AuthService {
         if (exists) throw new ConflictException('Email déjà utilisé');
 
         const passwordHash = await bcrypt.hash(dto.password, 12);
+
+        // Parrainage : on rattache le nouveau compte au parrain si le code est valide.
+        let referredBy: any;
+        if (dto.referralCode) {
+            const referrer = await this.userModel
+                .findOne({ referralCode: normalizeReferralCode(dto.referralCode), isActive: true, referralActive: true })
+                .exec();
+            if (referrer && referrer.email !== dto.email.toLowerCase()) referredBy = referrer._id;
+        }
+
         const user = await this.userModel.create({
             email: dto.email,
             passwordHash,
+            referralCode: buildReferralCode(dto.firstName),
+            ...(referredBy ? { referredBy } : {}),
             profile: {
                 firstName: dto.firstName,
                 lastName: dto.lastName,

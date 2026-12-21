@@ -99,9 +99,21 @@ export class CreateOrderDto {
     @IsOptional()
     @IsString()
     userId?: string;
+
+    /** Code de parrainage saisi ou mémorisé (ignoré s'il est invalide). */
+    @IsOptional()
+    @IsString()
+    referralCode?: string;
+
+    /** Avoir que le client souhaite déduire (plafonné côté serveur). */
+    @IsOptional()
+    @IsNumber()
+    @Min(0)
+    creditToUse?: number;
 }
 
 import { MailsService } from '../mails/mails.service';
+import { ReferralsService } from '../referrals/referrals.service';
 
 @Injectable()
 export class OrdersService {
@@ -109,6 +121,7 @@ export class OrdersService {
         @InjectModel(Order.name) private orderModel: Model<OrderDocument>,
         private productsService: ProductsService,
         private mailsService: MailsService,
+        private referralsService: ReferralsService,
     ) { }
 
     async create(dto: CreateOrderDto): Promise<OrderDocument> {
@@ -166,14 +179,46 @@ export class OrdersService {
 
         const shippingFee = Number(dto.shippingFee ?? 0);
         const discount = Number(dto.discount ?? 0);
-        const totalAmount = Math.max(0, subtotal + shippingFee - discount);
+        const payable = Math.max(0, subtotal + shippingFee - discount);
 
-        return this.orderModel.create({
-            ...dto,
-            items: sanitizedItems,
-            subtotal,
-            totalAmount,
+        // Parrainage : un code invalide ou un auto-parrainage n'empêche jamais la commande.
+        const referrer = await this.referralsService.resolveReferrer(dto.referralCode, {
+            userId: dto.userId,
+            email: dto.shippingAddress?.email,
+            phone: dto.shippingAddress?.phone,
         });
+
+        // Avoir : réservé côté serveur, plafonné au solde et au montant à payer.
+        let creditUsed = 0;
+        let creditTx: any = null;
+        if (dto.userId && dto.creditToUse && dto.creditToUse > 0) {
+            const reserved = await this.referralsService.reserveCredit(dto.userId, dto.creditToUse, payable);
+            creditUsed = reserved.amount;
+            creditTx = reserved.tx;
+        }
+        const totalAmount = payable - creditUsed;
+        const fullyCovered = creditUsed > 0 && totalAmount === 0;
+
+        const { referralCode: _rc, creditToUse: _ctu, ...orderData } = dto;
+        let order: OrderDocument;
+        try {
+            order = await this.orderModel.create({
+                ...orderData,
+                items: sanitizedItems,
+                subtotal,
+                totalAmount,
+                creditUsed,
+                ...(referrer ? { referralCode: referrer.referralCode, referrerId: referrer._id } : {}),
+                ...(fullyCovered ? { isPaid: true, status: OrderStatus.CONFIRMED, paymentRef: 'CREDIT' } : {}),
+            });
+        } catch (err) {
+            if (creditUsed > 0 && dto.userId) await this.referralsService.releaseCredit(dto.userId, creditUsed);
+            throw err;
+        }
+
+        if (creditTx) await this.referralsService.attachTransactionToOrder(creditTx._id, order._id);
+        if (fullyCovered) await this.referralsService.onOrderUpdated(order._id.toString());
+        return order;
     }
 
     async findMyOrders(userId: string) {
@@ -217,6 +262,7 @@ export class OrdersService {
             .findByIdAndUpdate(id, { status }, { new: true })
             .exec();
         if (!order) throw new NotFoundException('Commande non trouvée');
+        await this.referralsService.onOrderUpdated(id);
         return order;
     }
 
@@ -332,6 +378,8 @@ export class OrdersService {
         if (userEmail) {
             this.mailsService.sendOrderConfirmation(userEmail, userName, orderId.slice(-6).toUpperCase(), updated.totalAmount);
         }
+
+        await this.referralsService.onOrderUpdated(orderId);
 
         return updated;
     }
