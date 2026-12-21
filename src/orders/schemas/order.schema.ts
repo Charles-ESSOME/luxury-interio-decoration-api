@@ -94,6 +94,17 @@ export class Order {
     @Prop()
     couponCode?: string;
 
+    /** Code de parrainage utilisé pour cette commande (si valide). */
+    @Prop()
+    referralCode?: string;
+
+    @Prop({ type: Types.ObjectId, ref: 'User' })
+    referrerId?: Types.ObjectId;
+
+    /** Avoir déduit du montant à payer. */
+    @Prop({ default: 0, min: 0 })
+    creditUsed: number;
+
     @Prop()
     notes?: string;
 }
@@ -101,4 +112,5 @@ export class Order {
 export const OrderSchema = SchemaFactory.createForClass(Order);
 OrderSchema.index({ userId: 1 });
 OrderSchema.index({ status: 1 });
+OrderSchema.index({ referrerId: 1 });
 OrderSchema.index({ createdAt: -1 });

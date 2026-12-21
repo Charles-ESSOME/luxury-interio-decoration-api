@@ -21,6 +21,7 @@ import { GalleryModule } from './gallery/gallery.module';
 import { BlogModule } from './blog/blog.module';
 import { UploadsModule } from './uploads/uploads.module';
 import { SearchModule } from './search/search.module';
+import { ReferralsModule } from './referrals/referrals.module';
 import { LoggerMiddleware } from './common/middlewares/logger.middleware';
 
 @Module({
@@ -68,6 +69,7 @@ import { LoggerMiddleware } from './common/middlewares/logger.middleware';
     BlogModule,
     UploadsModule,
     SearchModule,
+    ReferralsModule,
   ],
 })
 export class AppModule implements NestModule {

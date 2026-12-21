@@ -57,6 +57,22 @@ export class User {
     @Prop({ default: true })
     isActive: boolean;
 
+    /** Code de parrainage personnel, ex. MARIE-7K2P (généré à la demande). */
+    @Prop({ unique: true, sparse: true, uppercase: true })
+    referralCode?: string;
+
+    /** Parrain de ce client (le premier enregistré est conservé). */
+    @Prop({ type: Types.ObjectId, ref: 'User' })
+    referredBy?: Types.ObjectId;
+
+    /** Permet à l'admin de désactiver le code d'un parrain. */
+    @Prop({ default: true })
+    referralActive: boolean;
+
+    /** Solde d'avoir (FCFA) gagné via le parrainage. */
+    @Prop({ default: 0, min: 0 })
+    creditBalance: number;
+
     @Prop()
     resetPasswordToken?: string;
 

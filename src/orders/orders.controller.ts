@@ -22,6 +22,8 @@ export class OrdersController {
     @Post()
     @ApiOperation({ summary: 'Créer une commande' })
     create(@Body() dto: CreateOrderDto, @Req() req: any) {
+        // Never trust a userId coming from the body: only the verified token can set it.
+        dto.userId = undefined;
         const authHeader = req.headers.authorization;
         if (authHeader && authHeader.split(' ')[1]) {
             try {

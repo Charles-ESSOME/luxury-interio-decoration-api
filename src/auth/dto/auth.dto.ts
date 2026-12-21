@@ -4,6 +4,7 @@ import {
     MinLength,
     MaxLength,
     IsNotEmpty,
+    IsOptional,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
@@ -32,6 +33,12 @@ export class RegisterDto {
     @IsString()
     @IsNotEmpty()
     phone: string;
+
+    @ApiProperty({ example: 'MARIE-7K2P', required: false })
+    @IsOptional()
+    @IsString()
+    @MaxLength(30)
+    referralCode?: string;
 }
 
 export class LoginDto {
