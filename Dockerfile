@@ -30,7 +30,6 @@ COPY --from=build /app/package*.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/scripts ./scripts
-COPY --from=build /app/Catalogue_DreadLocks_CM2_Saisie_Client.xlsx ./Catalogue_DreadLocks_CM2_Saisie_Client.xlsx
 
 EXPOSE 3000
 CMD ["node", "dist/main"]

@@ -53,6 +53,7 @@ async function seed() {
             price: 1200000,
             stock: 10,
             isFeatured: true,
+            imageUrl: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=800&q=80',
         },
         {
             name: 'Suspension Cristale Moderne',
@@ -62,6 +63,7 @@ async function seed() {
             price: 450000,
             stock: 15,
             isFeatured: true,
+            imageUrl: 'https://images.unsplash.com/photo-1770816307196-a3eb4fed5e3e?auto=format&fit=crop&w=800&q=80',
         },
         {
             name: 'Table Basse Marbre Blanc',
@@ -71,16 +73,17 @@ async function seed() {
             price: 850000,
             stock: 5,
             isFeatured: true,
+            imageUrl: 'https://images.unsplash.com/photo-1784653548767-096fca903647?auto=format&fit=crop&w=800&q=80',
         }
     ];
 
-    for (const p of products) {
+    for (const { imageUrl, ...p } of products) {
         const existing = await db.collection('products').findOne({ slug: p.slug });
         if (!existing) {
             await db.collection('products').insertOne({
                 ...p,
                 categoryId: catMap[p.categorySlug],
-                images: [{ url: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=800', alt: p.name, isPrimary: true }],
+                images: [{ url: imageUrl, alt: p.name, isPrimary: true }],
                 isActive: true,
                 variants: [],
                 createdAt: new Date(),
@@ -88,7 +91,11 @@ async function seed() {
             });
             console.log(`📦 Product created: ${p.name}`);
         } else {
-            console.log(`📦 Product exists: ${p.name}`);
+            await db.collection('products').updateOne(
+                { _id: existing._id },
+                { $set: { images: [{ url: imageUrl, alt: p.name, isPrimary: true }], updatedAt: new Date() } },
+            );
+            console.log(`📦 Product updated: ${p.name}`);
         }
     }
 
@@ -200,7 +207,7 @@ async function seed() {
             `,
             excerpt: 'Découvrez les styles, couleurs et matériaux qui définiront nos intérieurs cette année.',
             author: 'Expert Luxury',
-            mainImage: 'https://images.unsplash.com/photo-1616489953149-86ec121482b6?w=1200',
+            mainImage: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=80',
             tags: ['design', 'tendances', '2026'],
             isActive: true
         }
@@ -217,7 +224,11 @@ async function seed() {
             });
             console.log(`📝 Blog post created: ${post.title}`);
         } else {
-            console.log(`📝 Blog post exists: ${post.title}`);
+            await db.collection('blogposts').updateOne(
+                { _id: existing._id },
+                { $set: { mainImage: post.mainImage, updatedAt: new Date() } },
+            );
+            console.log(`📝 Blog post updated: ${post.title}`);
         }
     }
 

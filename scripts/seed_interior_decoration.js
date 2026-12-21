@@ -49,25 +49,83 @@ function getObjHash(str) {
   return Math.abs(hash) % 30000;
 }
 
-// Placeholder images using LoremFlickr source URLs
-function getImages(category, productName, count = 3) {
-  const queries = {
-    'Tableaux Décoratifs': 'wall,art,painting,interior',
-    'Miroirs': 'decorative,mirror,interior',
-    'Horloges Murales': 'wall,clock,design,interior',
-    'Photos Décoratives': 'photo,frame,wall,decor',
-    'Accessoires Déco': 'home,accessories,decor',
-    'Pots de Fleurs': 'flower,pot,indoor,plant',
-    'Tableaux d\'Art': 'abstract,art,canvas,wall',
-    'Décoration Murale': 'wall,decoration,interior,design',
-  };
-  const query = queries[category] || 'interior,decoration';
+// Curated, HTTP-verified high-resolution Unsplash images per category
+const CATEGORY_IMAGE_POOLS = {
+  'Tableaux Décoratifs': [
+    'https://images.unsplash.com/photo-1534986622832-777a66b043bc?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1505691938895-1758d7feb511?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1704121112762-86661f0ae5a7?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=800&q=80',
+  ],
+  'Miroirs': [
+    'https://images.unsplash.com/photo-1631679706909-1844bbd07221?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1691662998129-39a3b5c7f319?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1628744876657-abd5086695dc?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1513716875652-59c99449ee70?auto=format&fit=crop&w=800&q=80',
+  ],
+  'Horloges Murales': [
+    'https://images.unsplash.com/photo-1730751531510-4ed8c6d71c1f?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1725783522034-38c4a2cb6828?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1760723134845-2a562b322fd4?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1513096155793-04ca16dad383?auto=format&fit=crop&w=800&q=80',
+  ],
+  'Photos Décoratives': [
+    'https://images.unsplash.com/photo-1763690792486-812722ffb455?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1778170490830-0aab301e75bd?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1534986622832-777a66b043bc?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&q=80',
+  ],
+  'Accessoires Déco': [
+    'https://images.unsplash.com/photo-1772459125358-e587337c4a92?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1792541844474-e49059c13a25?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1671820834050-89eec0d53240?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1649011327045-624a1bd2c3e7?auto=format&fit=crop&w=800&q=80',
+  ],
+  'Pots de Fleurs': [
+    'https://images.unsplash.com/photo-1581926673903-bea7b1c22522?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1545241047-6083a3684587?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1485955900006-10f4d324d411?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1651126179228-c2e55431dd2a?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1633594308237-3dcfa56b4e69?auto=format&fit=crop&w=800&q=80',
+  ],
+  'Tableaux d\'Art': [
+    'https://images.unsplash.com/photo-1561214115-f2f134cc4912?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1541701494587-cb58502866ab?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1536924940846-227afb31e2a5?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1704121112762-86661f0ae5a7?auto=format&fit=crop&w=800&q=80',
+  ],
+  'Décoration Murale': [
+    'https://images.unsplash.com/photo-1529066745603-f368fa6d32de?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1556228453-efd6c1ff04f6?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1651126179228-c2e55431dd2a?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1633594308237-3dcfa56b4e69?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1556910602-38f53e68e15d?auto=format&fit=crop&w=800&q=80',
+  ],
+};
+
+function getCategoryImage(category) {
+  const pool = CATEGORY_IMAGE_POOLS[category];
+  return pool && pool.length > 0
+    ? pool[0]
+    : 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=800&q=80';
+}
+
+function getImages(category, productName, productIndex = 0, count = 3) {
+  const pool = CATEGORY_IMAGE_POOLS[category] || [
+    'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=800&q=80',
+  ];
   const images = [];
-  for (let i = 0; i < count; i++) {
-    const seed = slugify(productName) + '-' + i;
-    const lockId = getObjHash(seed);
+  const total = Math.min(count, pool.length);
+  for (let i = 0; i < total; i++) {
+    const url = pool[(productIndex + i) % pool.length];
     images.push({
-      url: `https://loremflickr.com/600/600/${query}/all?lock=${lockId}`,
+      url,
       alt: productName,
       isPrimary: i === 0,
     });
@@ -264,7 +322,7 @@ function generateProducts() {
   for (const { category, items } of allCategoryProducts) {
     items.forEach((item, idx) => {
       const slug = slugify(item.name);
-      const images = getImages(category, item.name, 3);
+      const images = getImages(category, item.name, idx, 3);
       
       // Generate 3-6 variants per product
       const variants = [];
@@ -347,16 +405,6 @@ async function seed() {
 
     for (const cat of CATEGORIES) {
       const slug = slugify(cat.name);
-      const lockId = getObjHash(slug);
-      let catQuery = 'interior,decoration';
-      if (cat.name === 'Tableaux Décoratifs') catQuery = 'wall,art,painting,interior';
-      if (cat.name === 'Miroirs') catQuery = 'decorative,mirror,interior';
-      if (cat.name === 'Horloges Murales') catQuery = 'wall,clock,design,interior';
-      if (cat.name === 'Photos Décoratives') catQuery = 'photo,frame,wall,decor';
-      if (cat.name === 'Accessoires Déco') catQuery = 'home,accessories,decor';
-      if (cat.name === 'Pots de Fleurs') catQuery = 'flower,pot,indoor,plant';
-      if (cat.name === 'Tableaux d\'Art') catQuery = 'abstract,art,canvas,wall';
-      if (cat.name === 'Décoration Murale') catQuery = 'wall,decoration,interior,design';
 
       const catDoc = {
         _id: new ObjectId(),
@@ -364,7 +412,7 @@ async function seed() {
         slug,
         description: cat.description,
         seoDescription: cat.seoDescription,
-        image: `https://loremflickr.com/400/400/${catQuery}/all?lock=${lockId}`,
+        image: getCategoryImage(cat.name),
         sortOrder: cat.sortOrder,
         isActive: true,
         createdAt: now,
@@ -417,17 +465,17 @@ async function seed() {
     const luxurySalonImages = [
       'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&q=80&w=1200',
       'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&q=80&w=1200',
-      'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&q=80&w=1200',
+      'https://images.unsplash.com/photo-1787539386271-9b2b3f8b1215?auto=format&fit=crop&q=80&w=1200',
       'https://images.unsplash.com/photo-1593696140826-c58b021acf8b?auto=format&fit=crop&q=80&w=1200',
-      'https://images.unsplash.com/photo-1598928506311-c55bc1e836ec?auto=format&fit=crop&q=80&w=1200'
+      'https://images.unsplash.com/photo-1784653548767-096fca903647?auto=format&fit=crop&q=80&w=1200'
     ];
     
     const luxuryChambreImages = [
       'https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&q=80&w=1200',
-      'https://images.unsplash.com/photo-1522771731478-44eb939aa373?auto=format&fit=crop&q=80&w=1200',
       'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&q=80&w=1200',
       'https://images.unsplash.com/photo-1554995207-c18c203602cb?auto=format&fit=crop&q=80&w=1200',
-      'https://images.unsplash.com/photo-1616594039964-ae9021a400a0?auto=format&fit=crop&q=80&w=1200'
+      'https://images.unsplash.com/photo-1616594039964-ae9021a400a0?auto=format&fit=crop&q=80&w=1200',
+      'https://images.unsplash.com/photo-1631679706909-1844bbd07221?auto=format&fit=crop&q=80&w=1200'
     ];
 
     const luxuryDecoImages = [
@@ -435,7 +483,7 @@ async function seed() {
       'https://images.unsplash.com/photo-1505691938895-1758d7feb511?auto=format&fit=crop&q=80&w=1200',
       'https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?auto=format&fit=crop&q=80&w=1200',
       'https://images.unsplash.com/photo-1540932239986-30128078f3c5?auto=format&fit=crop&q=80&w=1200',
-      'https://images.unsplash.com/photo-1545042679-41d22b2ca130?auto=format&fit=crop&q=80&w=1200'
+      'https://images.unsplash.com/photo-1772459125358-e587337c4a92?auto=format&fit=crop&q=80&w=1200'
     ];
     
     const luxuryAstucesImages = [
