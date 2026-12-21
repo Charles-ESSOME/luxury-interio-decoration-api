@@ -7,7 +7,7 @@ Chaque dépôt (api, frontend, admin) a un workflow `.github/workflows/ci-cd.yml
    sur `master` ou un tag `v*` elle est publiée sur GHCR
    (`ghcr.io/charles-essome/luxury-interio-decoration-<dépôt>`, tags `sha-<commit>` et `latest`).
 3. **deploy** : se connecte en SSH au serveur et met à jour son service dans la pile
-   `docker-compose.prod.yml` (`backend`, `frontend` ou `admin`). Ne tourne que si la variable
+   `docker-compose.ghcr.yml` (`backend`, `frontend` ou `admin`). Ne tourne que si la variable
    de dépôt `DEPLOY_ENABLED` vaut `true`.
 
 ## Hypothèse d'hébergement
@@ -16,7 +16,26 @@ Un serveur Linux (VPS) avec Docker et Docker Compose v2, un reverse proxy HTTPS 
 locaux 8098 (site), 8099 (admin) et 3002 (API). Les Nginx du site et de l'admin envoient `/api/*`
 au conteneur `backend:3000`. À adapter si la cible est différente (Render, Fly.io, Kubernetes…).
 
-## Préparer le serveur (une fois)
+## Installation en place (VPS actuel)
+
+La pile tourne déjà dans `/home/realtech/luxury-interior-decoration` (utilisateur `realtech`,
+conteneurs `luxury_*_prod`, Nginx de l'hôte pour `luxury-decor.boutikcam.com` et
+`admin-luxury-decor.boutikcam.com`). Le pipeline s'y branche ainsi :
+
+- `DEPLOY_PATH` = `/home/realtech/luxury-interior-decoration`, `DEPLOY_USER` = `realtech`.
+- Le fichier `.env.prod` existant est réutilisé, jamais modifié.
+- Le workflow copie `docker-compose.ghcr.yml` à côté de l'ancien `docker-compose.prod.yml`
+  sans le remplacer, et réutilise le nom de projet Compose des conteneurs en place
+  (lu sur `luxury_mongo_prod`) : mêmes volumes, donc mêmes données Mongo et uploads.
+- Le conteneur `luxury_redis_prod` n'est plus décrit (le code ne l'utilise pas) : il reste
+  en marche tant qu'on ne le supprime pas.
+- Seules les anciennes images de ces dépôts sont nettoyées ; les autres applications du serveur
+  ne sont pas touchées.
+
+Pour revenir à l'ancienne méthode (build sur le serveur) :
+`docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build`.
+
+## Préparer un nouveau serveur (une fois)
 
 ```bash
 sudo mkdir -p /opt/luxury-interior && sudo chown "$USER" /opt/luxury-interior
@@ -24,7 +43,7 @@ cd /opt/luxury-interior
 # copier deploy/.env.prod.example ici sous le nom .env.prod et le remplir
 ```
 
-Le workflow de l'API copie `docker-compose.prod.yml` dans ce dossier à chaque déploiement.
+Le workflow de l'API copie `docker-compose.ghcr.yml` dans ce dossier à chaque déploiement.
 L'utilisateur SSH doit pouvoir lancer `docker` (groupe `docker`).
 
 ## Configurer GitHub (dans chacun des trois dépôts)
@@ -51,5 +70,5 @@ démarre MongoDB), puis frontend et admin. Chaque workflow peut être relancé �
 Sur le serveur, remettre l'ancien tag dans `.env.images` (ex. `BACKEND_IMAGE=ghcr.io/...:sha-<commit>`) puis :
 
 ```bash
-docker compose --env-file .env.prod --env-file .env.images -f docker-compose.prod.yml up -d backend
+docker compose -p luxury-interior-decoration --env-file .env.prod --env-file .env.images -f docker-compose.ghcr.yml up -d backend
 ```

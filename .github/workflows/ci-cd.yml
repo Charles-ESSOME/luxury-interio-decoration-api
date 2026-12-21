@@ -1,7 +1,7 @@
 # Pipeline CI/CD : tests + build -> image Docker (GHCR) -> déploiement SSH sur le serveur.
 #
 # Hypothèse d'hébergement (à confirmer) : un serveur Linux (VPS) avec Docker Compose,
-# qui fait tourner la pile décrite dans deploy/docker-compose.prod.yml du dépôt API
+# qui fait tourner la pile décrite dans deploy/docker-compose.ghcr.yml du dépôt API
 # (services mongodb, redis, backend, frontend, admin).
 #
 # Le déploiement ne s'exécute que si la variable de dépôt DEPLOY_ENABLED vaut "true".
@@ -137,26 +137,32 @@ jobs:
       - name: Envoyer le fichier docker-compose sur le serveur
         run: |
           ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH'"
-          scp -i ~/.ssh/deploy_key -P "$DEPLOY_PORT" deploy/docker-compose.prod.yml "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/docker-compose.prod.yml"
+          scp -i ~/.ssh/deploy_key -P "$DEPLOY_PORT" deploy/docker-compose.ghcr.yml "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/docker-compose.ghcr.yml"
           ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "test -f '$DEPLOY_PATH/.env.prod'" \
             || { echo "::error::$DEPLOY_PATH/.env.prod absent sur le serveur (voir deploy/README.md)"; exit 1; }
       - name: Mettre à jour le service ${{ env.SERVICE }}
         env:
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
         run: |
           ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" \
-            "DEPLOY_PATH='$DEPLOY_PATH' SERVICE='$SERVICE' IMAGE='$IMAGE' GHCR_USER='$GHCR_USER' GHCR_TOKEN='$GHCR_TOKEN' bash -s" <<'REMOTE'
+            "DEPLOY_PATH='$DEPLOY_PATH' REPO_URL='$REPO_URL' SERVICE='$SERVICE' IMAGE='$IMAGE' GHCR_USER='$GHCR_USER' GHCR_TOKEN='$GHCR_TOKEN' bash -s" <<'REMOTE'
           set -euo pipefail
           cd "$DEPLOY_PATH"
           echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+          # Réutilise le projet Compose déjà en place (mêmes volumes Mongo/uploads, mêmes conteneurs).
+          PROJECT="$(docker inspect -f '{{ index .Config.Labels "com.docker.compose.project" }}' luxury_mongo_prod 2>/dev/null || true)"
+          PROJECT="${PROJECT:-$(basename "$DEPLOY_PATH")}"
+          echo "Projet Compose : $PROJECT"
           var="$(echo "$SERVICE" | tr '[:lower:]' '[:upper:]')_IMAGE"
           touch .env.images
           grep -v "^${var}=" .env.images > .env.images.tmp || true
           echo "${var}=${IMAGE}" >> .env.images.tmp
           mv .env.images.tmp .env.images
-          docker compose --env-file .env.prod --env-file .env.images -f docker-compose.prod.yml pull "$SERVICE"
-          docker compose --env-file .env.prod --env-file .env.images -f docker-compose.prod.yml up -d "$SERVICE"
+          docker compose -p "$PROJECT" --env-file .env.prod --env-file .env.images -f docker-compose.ghcr.yml pull "$SERVICE"
+          docker compose -p "$PROJECT" --env-file .env.prod --env-file .env.images -f docker-compose.ghcr.yml up -d "$SERVICE"
           docker logout ghcr.io
-          docker image prune -f
+          # Ne supprime que les anciennes images de ce dépôt : le serveur héberge d'autres applications.
+          docker image prune -af --filter "label=org.opencontainers.image.source=$REPO_URL"
           REMOTE
