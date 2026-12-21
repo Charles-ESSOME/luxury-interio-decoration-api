@@ -1,0 +1,75 @@
+# Pile de production, déployée par les workflows GitHub Actions des trois dépôts.
+# Les images viennent de GHCR ; chaque workflow écrit le tag déployé dans .env.images.
+#
+# Lancement manuel sur le serveur :
+#   docker compose --env-file .env.prod --env-file .env.images -f docker-compose.prod.yml up -d
+
+services:
+  mongodb:
+    image: mongo:7
+    container_name: luxury_mongo_prod
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?MONGO_PASSWORD requis dans .env.prod}
+      MONGO_INITDB_DATABASE: ${DB_NAME:-luxury-interior}
+    volumes:
+      - mongo_prod_data:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh -u \"$$MONGO_INITDB_ROOT_USERNAME\" -p \"$$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin --quiet --eval 'db.runCommand({ ping: 1 }).ok' | grep -q 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - luxury_prod_net
+
+  backend:
+    image: ${BACKEND_IMAGE:-ghcr.io/charles-essome/luxury-interio-decoration-api:latest}
+    container_name: luxury_backend_prod
+    restart: unless-stopped
+    env_file:
+      - .env.prod
+    environment:
+      - NODE_ENV=production
+      - APP_PORT=3000
+      - MONGODB_URI=mongodb://${MONGO_USER:-admin}:${MONGO_PASSWORD}@mongodb:27017/${DB_NAME:-luxury-interior}?authSource=admin
+      - DB_NAME=${DB_NAME:-luxury-interior}
+    ports:
+      - "${BACKEND_BIND_IP:-127.0.0.1}:${BACKEND_PORT:-3002}:3000"
+    volumes:
+      - uploads_prod_data:/app/uploads
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - luxury_prod_net
+
+  frontend:
+    image: ${FRONTEND_IMAGE:-ghcr.io/charles-essome/luxury-interio-decoration-frontend:latest}
+    container_name: luxury_frontend_prod
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_BIND_IP:-127.0.0.1}:${FRONTEND_PORT:-8098}:80"
+    depends_on:
+      - backend
+    networks:
+      - luxury_prod_net
+
+  admin:
+    image: ${ADMIN_IMAGE:-ghcr.io/charles-essome/luxury-interio-decoration-admin:latest}
+    container_name: luxury_admin_prod
+    restart: unless-stopped
+    ports:
+      - "${ADMIN_BIND_IP:-127.0.0.1}:${ADMIN_PORT:-8099}:80"
+    depends_on:
+      - backend
+    networks:
+      - luxury_prod_net
+
+volumes:
+  mongo_prod_data:
+  uploads_prod_data:
+
+networks:
+  luxury_prod_net:
+    driver: bridge
