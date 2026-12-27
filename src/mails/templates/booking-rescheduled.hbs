@@ -4,26 +4,22 @@
     <meta charset="utf-8">
     <title>Report de réservation</title>
     <style>
-        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #f7f7f7; margin: 0; padding: 0; color: #333; }
-        .container { max-w-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
-        .header { background-color: #000000; padding: 40px 20px; text-align: center; }
-        .header h1 { color: #E1B20F; margin: 0; font-size: 28px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; font-style: italic; }
+        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #FBF8F5; margin: 0; padding: 0; color: #463633; }
+        .container { max-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .header { background-color: #3A000C; padding: 24px 20px; text-align: center; }
         .content { padding: 40px; }
-        .content h2 { color: #000; font-size: 22px; margin-top: 0; }
-        .details-box { background-color: #f9f9f9; border-left: 4px solid #3b82f6; padding: 20px; margin: 25px 0; border-radius: 4px; }
+        .content h2 { color: #3A000C; font-size: 22px; margin-top: 0; }
+        .details-box { background-color: #FBF8F5; border-left: 4px solid #3b82f6; padding: 20px; margin: 25px 0; border-radius: 4px; }
         .details-box p { margin: 10px 0; font-size: 15px; }
-        .details-box strong { color: #000; }
+        .details-box strong { color: #3A000C; }
         .arrow { color: #3b82f6; font-weight: bold; margin: 0 10px; }
-        .footer { background-color: #f1f1f1; padding: 20px; text-align: center; font-size: 12px; color: #888; }
+        .footer { background-color: #F5EFEA; padding: 20px; text-align: center; font-size: 12px; color: #756460; }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="header">
-            <div style="text-align: center; margin-bottom: 15px;">
-                <img src="https://res.cloudinary.com/dztmegbny/image/upload/v1774548558/LOGO_2_oeukta.jpg" alt="Dread Locks by CM²" width="100" style="display:inline-block; border-radius: 50%; border: 2px solid #E1B20F;">
-            </div>
-            <h1>Dread Locks by CM²</h1>
+            <img src="{{frontendUrl}}/assets/design/logo_lunea.jpg" alt="LUNÉA — Plus qu'une boutique, une expérience" width="240" style="display:inline-block; width:240px; max-width:100%; height:auto; border:0; color:#DBB168; font-family:Georgia,serif; font-size:22px;">
         </div>
         <div class="content">
             <h2>Bonjour {{name}},</h2>
@@ -35,10 +31,10 @@
                 <p><strong>Nouvelle Heure :</strong> {{newTime}} <span class="arrow">(était {{oldTime}})</span></p>
             </div>
             
-            <p>Si vous avez déjà payé une avance ou la totalité, celle-line reste valide pour ce nouveau créneau.</p>
+            <p>Si vous avez déjà payé une avance ou la totalité, celle-ci reste valide pour ce nouveau créneau.</p>
         </div>
         <div class="footer">
-            <p>© 2026 Dread Locks by CM²</p>
+            <p>© 2026 LUNÉA</p>
         </div>
     </div>
 </body>

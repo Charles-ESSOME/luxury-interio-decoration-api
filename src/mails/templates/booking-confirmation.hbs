@@ -4,36 +4,32 @@
     <meta charset="utf-8">
     <title>Confirmation de réservation</title>
     <style>
-        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #f7f7f7; margin: 0; padding: 0; color: #333; }
-        .container { max-w-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
-        .header { background-color: #000000; padding: 40px 20px; text-align: center; }
-        .header h1 { color: #E1B20F; margin: 0; font-size: 28px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; font-style: italic; }
+        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #FBF8F5; margin: 0; padding: 0; color: #463633; }
+        .container { max-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .header { background-color: #3A000C; padding: 24px 20px; text-align: center; }
         .content { padding: 40px; }
-        .content h2 { color: #000; font-size: 22px; margin-top: 0; }
-        .details-box { background-color: #f9f9f9; border-left: 4px solid #E1B20F; padding: 20px; margin: 25px 0; border-radius: 4px; }
+        .content h2 { color: #3A000C; font-size: 22px; margin-top: 0; }
+        .details-box { background-color: #FBF8F5; border-left: 4px solid #D19738; padding: 20px; margin: 25px 0; border-radius: 4px; }
         .details-box p { margin: 10px 0; font-size: 15px; }
-        .details-box strong { color: #000; }
-        .footer { background-color: #f1f1f1; padding: 20px; text-align: center; font-size: 12px; color: #888; }
-        .btn { display: inline-block; background-color: #E1B20F; color: #000; text-decoration: none; padding: 12px 25px; border-radius: 4px; font-weight: bold; margin-top: 20px; text-transform: uppercase; font-size: 14px; letter-spacing: 1px; }
+        .details-box strong { color: #3A000C; }
+        .footer { background-color: #F5EFEA; padding: 20px; text-align: center; font-size: 12px; color: #756460; }
+        .btn { display: inline-block; background-color: #6B0A24; color: #ffffff; text-decoration: none; padding: 12px 25px; border-radius: 4px; font-weight: bold; margin-top: 20px; text-transform: uppercase; font-size: 14px; letter-spacing: 1px; }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="header">
-            <div style="text-align: center; margin-bottom: 15px;">
-                <img src="https://res.cloudinary.com/dztmegbny/image/upload/v1774548558/LOGO_2_oeukta.jpg" alt="Dread Locks by CM²" width="100" style="display:inline-block; border-radius: 50%; border: 2px solid #E1B20F;">
-            </div>
-            <h1>Dread Locks by CM²</h1>
+            <img src="{{frontendUrl}}/assets/design/logo_lunea.jpg" alt="LUNÉA — Plus qu'une boutique, une expérience" width="240" style="display:inline-block; width:240px; max-width:100%; height:auto; border:0; color:#DBB168; font-family:Georgia,serif; font-size:22px;">
         </div>
         <div class="content">
             <h2>Bonjour {{name}},</h2>
-            <p>Votre demande de rendez-vous a bien été enregistrée. Nous l'attendons avec impatience pour prendre soin de vos locks.</p>
+            <p>Votre demande de rendez-vous a bien été enregistrée. Nous vous attendons avec impatience pour sublimer votre intérieur.</p>
             
             <div class="details-box">
                 <p><strong>Prestation :</strong> {{service}}</p>
                 <p><strong>Date :</strong> {{date}}</p>
                 <p><strong>Heure :</strong> {{time}}</p>
-                <p><strong>Lieu :</strong> Salon Dread Locks by CM²</p>
+                <p><strong>Lieu :</strong> LUNÉA</p>
             </div>
             
             <p style="text-align: center;">
@@ -41,7 +37,7 @@
             </p>
         </div>
         <div class="footer">
-            <p>© 2026 Dread Locks by CM². Tous droits réservés.</p>
+            <p>© 2026 LUNÉA. Tous droits réservés.</p>
             <p>Si vous avez des questions, n'hésitez pas à nous contacter.</p>
         </div>
     </div>

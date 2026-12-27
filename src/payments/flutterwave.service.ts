@@ -72,9 +72,9 @@ export class FlutterwaveService {
                 phonenumber: data.customerPhone,
             },
             customizations: {
-                title: 'Dread Locks by CM²',
+                title: 'LUNÉA',
                 description: data.description || 'Paiement de votre commande',
-                logo: 'https://dreadlocksbycm2.com/assets/logo.png',
+                logo: `${this.configService.get<string>('FRONTEND_URL', 'https://lunea-market.com')}/assets/design/logo_lunea.jpg`,
             },
         };
 

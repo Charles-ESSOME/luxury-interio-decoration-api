@@ -20,7 +20,7 @@ import { join } from 'path';
                     },
                 },
                 defaults: {
-                    from: `"Dread Locks by CM2" <${config.get('ADMIN_EMAIL_NOREPLY') || "onboarding@resend.dev"}>`,
+                    from: `"LUNÉA" <${config.get('ADMIN_EMAIL_NOREPLY') || "onboarding@resend.dev"}>`,
                 },
                 template: {
                     dir: join(__dirname, 'templates'),

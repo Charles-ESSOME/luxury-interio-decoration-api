@@ -4,20 +4,21 @@
     <meta charset="utf-8">
     <title>Nouvelle commande parrainée</title>
     <style>
-        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #f7f7f7; margin: 0; padding: 0; color: #333; }
+        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #FBF8F5; margin: 0; padding: 0; color: #463633; }
         .container { max-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
-        .header { background-color: #000000; padding: 40px 20px; text-align: center; }
-        .header h1 { color: #E1B20F; margin: 0; font-size: 24px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
+        .header { background-color: #3A000C; padding: 24px 20px; text-align: center; }
         .content { padding: 40px; }
-        .box { background-color: #fffbeb; border: 1px solid #fde68a; padding: 25px; margin: 25px 0; border-radius: 12px; text-align: center; }
-        .amount { font-size: 26px; font-weight: bold; color: #92400e; display: block; margin: 8px 0; }
-        .btn { display: inline-block; background-color: #E1B20F; color: #000; text-decoration: none; padding: 12px 25px; border-radius: 4px; font-weight: bold; margin-top: 20px; text-transform: uppercase; font-size: 14px; }
-        .footer { background-color: #f1f1f1; padding: 20px; text-align: center; font-size: 12px; color: #888; }
+        .box { background-color: #FDF8EC; border: 1px solid #F9E2AE; padding: 25px; margin: 25px 0; border-radius: 12px; text-align: center; }
+        .amount { font-size: 26px; font-weight: bold; color: #6B0A24; display: block; margin: 8px 0; }
+        .btn { display: inline-block; background-color: #6B0A24; color: #ffffff; text-decoration: none; padding: 12px 25px; border-radius: 4px; font-weight: bold; margin-top: 20px; text-transform: uppercase; font-size: 14px; }
+        .footer { background-color: #F5EFEA; padding: 20px; text-align: center; font-size: 12px; color: #756460; }
     </style>
 </head>
 <body>
     <div class="container">
-        <div class="header"><h1>Dread Locks by CM²</h1></div>
+        <div class="header">
+            <img src="{{frontendUrl}}/assets/design/logo_lunea.jpg" alt="LUNÉA — Plus qu'une boutique, une expérience" width="240" style="display:inline-block; width:240px; max-width:100%; height:auto; border:0; color:#DBB168; font-family:Georgia,serif; font-size:22px;">
+        </div>
         <div class="content">
             <h2>Bonne nouvelle {{name}} !</h2>
             <p>{{refereeName}} vient de passer une commande avec votre code de parrainage.</p>
@@ -30,7 +31,7 @@
                 <a href="{{frontendUrl}}/auth/profile" class="btn">Voir mon espace parrainage</a>
             </p>
         </div>
-        <div class="footer"><p>© 2026 Dread Locks by CM². Boutique en ligne.</p></div>
+        <div class="footer"><p>© 2026 LUNÉA. Boutique en ligne.</p></div>
     </div>
 </body>
 </html>

@@ -4,23 +4,19 @@
     <meta charset="utf-8">
     <title>ALERTE : Demande d'annulation</title>
     <style>
-        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #fff5f5; margin: 0; padding: 0; color: #333; }
+        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #fff5f5; margin: 0; padding: 0; color: #463633; }
         .container { max-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; border: 2px solid #f87171; }
-        .header { background-color: #000000; padding: 30px; text-align: center; }
-        .header h1 { color: #f87171; margin: 0; font-size: 22px; font-weight: 900; text-transform: uppercase; }
+        .header { background-color: #3A000C; padding: 24px 20px; text-align: center; }
         .content { padding: 40px; }
         .reason-box { background-color: #fef2f2; border: 1px dashed #f87171; padding: 20px; margin: 25px 0; font-style: italic; color: #b91c1c; }
-        .btn { display: inline-block; background-color: #000; color: #E1B20F; text-decoration: none; padding: 12px 25px; border-radius: 4px; font-weight: bold; margin-top: 20px; }
-        .footer { background-color: #f1f1f1; padding: 20px; text-align: center; font-size: 11px; color: #999; }
+        .btn { display: inline-block; background-color: #6B0A24; color: #ffffff; text-decoration: none; padding: 12px 25px; border-radius: 4px; font-weight: bold; margin-top: 20px; }
+        .footer { background-color: #F5EFEA; padding: 20px; text-align: center; font-size: 11px; color: #999; }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="header">
-            <div style="text-align: center; margin-bottom: 15px;">
-                <img src="https://res.cloudinary.com/dztmegbny/image/upload/v1774548558/LOGO_2_oeukta.jpg" alt="Logo" width="100" style="display:inline-block; border-radius: 50%; border: 2px solid #E1B20F;">
-            </div>
-            <h1>Dread Locks by CM²</h1>
+            <img src="{{frontendUrl}}/assets/design/logo_lunea.jpg" alt="LUNÉA — Plus qu'une boutique, une expérience" width="240" style="display:inline-block; width:240px; max-width:100%; height:auto; border:0; color:#DBB168; font-family:Georgia,serif; font-size:22px;">
         </div>
         <div class="content">
             <p>Une nouvelle demande d'annulation vient d'être soumise par <strong>{{name}}</strong>.</p>
@@ -40,7 +36,7 @@
             </p>
         </div>
         <div class="footer">
-            <p>Ceci est une notification automatique destinée aux administrateurs de Dread Locks by CM².</p>
+            <p>Ceci est une notification automatique destinée aux administrateurs de LUNÉA.</p>
         </div>
     </div>
 </body>
