@@ -2,10 +2,10 @@ import { Body, Controller, Get, Header, Param, Patch, Post, Put, Query, Req, Use
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../common/guards/optional-jwt-auth.guard';
-import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
+import { PermissionsGuard } from '../common/guards/permissions.guard';
+import { RequirePermission } from '../common/decorators/permissions.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { UserRole } from '../users/schemas/user.schema';
+import { Permission } from '../common/permissions';
 import { ReferralsService } from './referrals.service';
 import {
     AdjustCreditDto,
@@ -45,8 +45,8 @@ export class ReferralsController {
 
     // ── Admin ──────────────────────────────────────────────────────────────────
     @Get('admin/stats')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.REFERRALS_MANAGE)
     @ApiBearerAuth('access-token')
     @ApiOperation({ summary: '[Admin] Indicateurs du parrainage' })
     stats() {
@@ -54,8 +54,8 @@ export class ReferralsController {
     }
 
     @Get('admin/settings')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.REFERRALS_MANAGE)
     @ApiBearerAuth('access-token')
     @ApiOperation({ summary: '[Admin] Réglages du parrainage' })
     getSettings() {
@@ -63,8 +63,8 @@ export class ReferralsController {
     }
 
     @Put('admin/settings')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.REFERRALS_MANAGE)
     @ApiBearerAuth('access-token')
     @ApiOperation({ summary: '[Admin] Modifier les réglages du parrainage' })
     updateSettings(@Body() dto: UpdateReferralSettingsDto) {
@@ -72,8 +72,8 @@ export class ReferralsController {
     }
 
     @Get('admin/export')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.REFERRALS_MANAGE)
     @ApiBearerAuth('access-token')
     @Header('Content-Type', 'text/csv; charset=utf-8')
     @Header('Content-Disposition', 'attachment; filename="parrainages.csv"')
@@ -83,8 +83,8 @@ export class ReferralsController {
     }
 
     @Get('admin')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.REFERRALS_MANAGE)
     @ApiBearerAuth('access-token')
     @ApiOperation({ summary: '[Admin] Liste des parrainages' })
     list(@Query() query: ListReferralsQueryDto, @Query('page') page?: string, @Query('limit') limit?: string) {
@@ -92,8 +92,8 @@ export class ReferralsController {
     }
 
     @Get('admin/referrers/:userId')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.REFERRALS_MANAGE)
     @ApiBearerAuth('access-token')
     @ApiOperation({ summary: '[Admin] Fiche d\'un parrain' })
     referrer(@Param('userId') userId: string) {
@@ -101,8 +101,8 @@ export class ReferralsController {
     }
 
     @Patch('admin/referrers/:userId/credit')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.REFERRALS_MANAGE)
     @ApiBearerAuth('access-token')
     @ApiOperation({ summary: '[Admin] Ajuster le solde d\'avoir d\'un client' })
     adjustCredit(@Param('userId') userId: string, @Body() dto: AdjustCreditDto, @CurrentUser() admin: any) {
@@ -110,8 +110,8 @@ export class ReferralsController {
     }
 
     @Patch('admin/referrers/:userId/toggle-code')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.REFERRALS_MANAGE)
     @ApiBearerAuth('access-token')
     @ApiOperation({ summary: '[Admin] Activer ou désactiver le code d\'un parrain' })
     toggleCode(@Param('userId') userId: string, @Body('active') active: boolean) {
@@ -119,8 +119,8 @@ export class ReferralsController {
     }
 
     @Patch('admin/:id/cancel')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.REFERRALS_MANAGE)
     @ApiBearerAuth('access-token')
     @ApiOperation({ summary: '[Admin] Annuler un parrainage' })
     cancel(@Param('id') id: string, @Body() dto: CancelReferralDto, @CurrentUser() admin: any) {

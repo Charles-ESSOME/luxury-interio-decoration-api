@@ -2,9 +2,9 @@ import { Controller, Get, Post, Patch, Delete, Param, Body, UseGuards } from '@n
 import { GalleryService } from './gallery.service';
 import { GalleryItem } from './schemas/gallery.schema';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
-import { UserRole } from '../users/schemas/user.schema';
+import { PermissionsGuard } from '../common/guards/permissions.guard';
+import { RequirePermission } from '../common/decorators/permissions.decorator';
+import { Permission } from '../common/permissions';
 
 @Controller('gallery')
 export class GalleryController {
@@ -16,8 +16,8 @@ export class GalleryController {
   }
 
   @Get('admin')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermission(Permission.CONTENT_MANAGE)
   async getGalleryAdmin(): Promise<GalleryItem[]> {
     return this.galleryService.findAll(false);
   }
@@ -28,22 +28,22 @@ export class GalleryController {
   }
 
   @Post()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermission(Permission.CONTENT_MANAGE)
   async createItem(@Body() createData: any): Promise<GalleryItem> {
     return this.galleryService.create(createData);
   }
 
   @Patch(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermission(Permission.CONTENT_MANAGE)
   async updateItem(@Param('id') id: string, @Body() updateData: any): Promise<GalleryItem | null> {
     return this.galleryService.update(id, updateData);
   }
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermission(Permission.CONTENT_MANAGE)
   async deleteItem(@Param('id') id: string): Promise<any> {
     return this.galleryService.delete(id);
   }

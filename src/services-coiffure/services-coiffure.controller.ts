@@ -3,9 +3,9 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { ServicesCoiffureService } from './services-coiffure.service';
 import { Service } from './schemas/service.schema';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
-import { UserRole } from '../users/schemas/user.schema';
+import { PermissionsGuard } from '../common/guards/permissions.guard';
+import { RequirePermission } from '../common/decorators/permissions.decorator';
+import { Permission } from '../common/permissions';
 
 @ApiTags('Services')
 @Controller('services')
@@ -25,8 +25,8 @@ export class ServicesCoiffureController {
     }
 
     @Post()
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.CATALOG_MANAGE)
     @ApiBearerAuth('access-token')
     @ApiOperation({ summary: '[Admin] Créer un service' })
     create(@Body() dto: Partial<Service>) {
@@ -34,8 +34,8 @@ export class ServicesCoiffureController {
     }
 
     @Patch(':id')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.CATALOG_MANAGE)
     @ApiBearerAuth('access-token')
     @ApiOperation({ summary: '[Admin] Modifier un service' })
     update(@Param('id') id: string, @Body() dto: Partial<Service>) {
@@ -43,8 +43,8 @@ export class ServicesCoiffureController {
     }
 
     @Delete(':id')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.CATALOG_MANAGE)
     @ApiBearerAuth('access-token')
     @ApiOperation({ summary: '[Admin] Supprimer un service' })
     remove(@Param('id') id: string) {

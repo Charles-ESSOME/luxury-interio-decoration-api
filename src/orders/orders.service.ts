@@ -228,10 +228,10 @@ export class OrdersService {
             .exec();
     }
 
-    async findOne(id: string, userId?: string, role?: string): Promise<OrderDocument> {
+    async findOne(id: string, userId?: string, canSeeAll = false): Promise<OrderDocument> {
         const order = await this.orderModel.findById(id).exec();
         if (!order) throw new NotFoundException('Commande non trouvée');
-        if (role !== 'admin' && order.userId?.toString() !== userId) {
+        if (!canSeeAll && order.userId?.toString() !== userId) {
             throw new ForbiddenException('Accès interdit');
         }
         return order;

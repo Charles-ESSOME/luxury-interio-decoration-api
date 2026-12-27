@@ -6,10 +6,10 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { OrdersService, CreateOrderDto } from './orders.service';
 import { OrderStatus } from './schemas/order.schema';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
+import { PermissionsGuard } from '../common/guards/permissions.guard';
+import { RequirePermission } from '../common/decorators/permissions.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { UserRole } from '../users/schemas/user.schema';
+import { hasPermission, Permission } from '../common/permissions';
 
 @ApiTags('Orders')
 @Controller('orders')
@@ -53,13 +53,13 @@ export class OrdersController {
     @ApiBearerAuth('access-token')
     @ApiOperation({ summary: 'Détail d\'une commande' })
     findOne(@Param('id') id: string, @CurrentUser() user: any) {
-        return this.ordersService.findOne(id, user._id.toString(), user.role);
+        return this.ordersService.findOne(id, user._id.toString(), hasPermission(user, Permission.ORDERS_MANAGE));
     }
 
     // ── Routes Admin ─────────────────────────────────────────────────────
     @Get()
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.ORDERS_MANAGE)
     @ApiBearerAuth('access-token')
     @ApiOperation({ summary: '[Admin] Liste toutes les commandes' })
     findAll(
@@ -71,8 +71,8 @@ export class OrdersController {
     }
 
     @Patch(':id/status')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.ORDERS_MANAGE)
     @ApiBearerAuth('access-token')
     @ApiOperation({ summary: '[Admin] Mettre à jour le statut d\'une commande' })
     updateStatus(
@@ -83,8 +83,8 @@ export class OrdersController {
     }
 
     @Patch(':id/tracking')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.ORDERS_MANAGE)
     @ApiBearerAuth('access-token')
     @ApiOperation({ summary: '[Admin] Ajouter un numéro de suivi' })
     addTracking(
@@ -95,8 +95,8 @@ export class OrdersController {
     }
 
     @Get('admin/stats')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.ORDERS_MANAGE)
     @ApiBearerAuth('access-token')
     @ApiOperation({ summary: '[Admin] Statistiques du dashboard' })
     getStats() {

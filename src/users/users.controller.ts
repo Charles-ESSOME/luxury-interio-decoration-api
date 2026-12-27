@@ -1,4 +1,4 @@
-import { Controller, Get, Patch, Post, Param, Body, Query, UseGuards, Req, UseInterceptors, UploadedFile, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Patch, Post, Param, Body, Query, UseGuards, Req, UseInterceptors, UploadedFile, BadRequestException, Header, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiConsumes, ApiBody } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
@@ -6,19 +6,23 @@ import { v4 as uuidv4 } from 'uuid';
 import { extname } from 'path';
 
 import { UsersService } from './users.service';
-import { UserRole } from './schemas/user.schema';
+import { UsersAdminService } from './users-admin.service';
+import type { UserDocument } from './schemas/user.schema';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
+import { PermissionsGuard } from '../common/guards/permissions.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { RequirePermission } from '../common/decorators/permissions.decorator';
+import { Permission } from '../common/permissions';
+import { AdminUpdateUserDto, CreateUserDto, ListUsersQueryDto, UpdateRoleDto, UpdateStatusDto, UserFilterDto } from './dto/admin-user.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 
 @ApiTags('users')
 @Controller('users')
-// @ApiBearerAuth('access-token')
-// @UseGuards(JwtAuthGuard, RolesGuard)
-// @Roles(UserRole.ADMIN)
 export class UsersController {
-    constructor(private readonly usersService: UsersService) { }
+    constructor(
+        private readonly usersService: UsersService,
+        private readonly usersAdminService: UsersAdminService,
+    ) { }
 
     @Patch('me')
     @UseGuards(JwtAuthGuard)
@@ -74,46 +78,99 @@ export class UsersController {
         return this.usersService.updateProfile(req.user._id, { avatar: fileUrl });
     }
 
+    // ── Administration des comptes ───────────────────────────────────────────────
     @Get()
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.USERS_VIEW)
     @ApiBearerAuth()
     @ApiOperation({ summary: '[Admin] Liste des utilisateurs' })
-    findAll(
-        @Query('page') page = 1,
-        @Query('limit') limit = 20,
-        @Query('search') search?: string,
-        @Query('role') role?: string,
-        @Query('isActive') isActive?: string,
-    ) {
-        const activeFilter = isActive === 'true' ? true : isActive === 'false' ? false : undefined;
-        return this.usersService.findAll(+page, +limit, search, role, activeFilter);
+    list(@CurrentUser() actor: UserDocument, @Query() query: ListUsersQueryDto) {
+        const { page, limit, ...filter } = query;
+        return this.usersAdminService.list(actor, filter, page, limit);
+    }
+
+    @Get('stats')
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.USERS_VIEW)
+    @ApiBearerAuth()
+    @ApiOperation({ summary: '[Admin] Indicateurs sur les comptes' })
+    stats(@CurrentUser() actor: UserDocument) {
+        return this.usersAdminService.stats(actor);
+    }
+
+    @Get('export')
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.USERS_MANAGE)
+    @ApiBearerAuth()
+    @Header('Content-Type', 'text/csv; charset=utf-8')
+    @Header('Content-Disposition', 'attachment; filename="utilisateurs.csv"')
+    @ApiOperation({ summary: '[Admin] Export CSV des utilisateurs' })
+    exportCsv(@CurrentUser() actor: UserDocument, @Query() filter: UserFilterDto) {
+        return this.usersAdminService.exportCsv(actor, filter);
+    }
+
+    @Post()
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.USERS_MANAGE)
+    @ApiBearerAuth()
+    @ApiOperation({ summary: "[Admin] Créer un compte et inviter son titulaire à choisir un mot de passe" })
+    create(@CurrentUser() actor: UserDocument, @Body() dto: CreateUserDto) {
+        return this.usersAdminService.create(actor, dto);
     }
 
     @Get(':id')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.USERS_VIEW)
     @ApiBearerAuth()
-    @ApiOperation({ summary: '[Admin] Détail d\'un utilisateur' })
-    findOne(@Param('id') id: string) {
-        return this.usersService.findById(id);
+    @ApiOperation({ summary: "[Admin] Fiche d'un utilisateur : compte, achats et activité" })
+    detail(@CurrentUser() actor: UserDocument, @Param('id') id: string) {
+        return this.usersAdminService.detail(actor, id);
+    }
+
+    @Patch(':id')
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.USERS_MANAGE)
+    @ApiBearerAuth()
+    @ApiOperation({ summary: "[Admin] Modifier les coordonnées et les notes internes d'un utilisateur" })
+    update(@CurrentUser() actor: UserDocument, @Param('id') id: string, @Body() dto: AdminUpdateUserDto) {
+        return this.usersAdminService.update(actor, id, dto);
     }
 
     @Patch(':id/role')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.TEAM_MANAGE)
     @ApiBearerAuth()
-    @ApiOperation({ summary: '[Admin] Changer le rôle d\'un utilisateur' })
-    updateRole(@Param('id') id: string, @Body('role') role: UserRole) {
-        return this.usersService.updateRole(id, role);
+    @ApiOperation({ summary: "[Admin] Changer le rôle d'un utilisateur" })
+    updateRole(@CurrentUser() actor: UserDocument, @Param('id') id: string, @Body() dto: UpdateRoleDto) {
+        return this.usersAdminService.updateRole(actor, id, dto.role);
     }
 
-    @Patch(':id/toggle-active')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @Patch(':id/status')
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.USERS_MANAGE)
     @ApiBearerAuth()
-    @ApiOperation({ summary: '[Admin] Activer/désactiver un utilisateur' })
-    toggleActive(@Param('id') id: string) {
-        return this.usersService.toggleActive(id);
+    @ApiOperation({ summary: '[Admin] Suspendre ou réactiver un utilisateur' })
+    updateStatus(@CurrentUser() actor: UserDocument, @Param('id') id: string, @Body() dto: UpdateStatusDto) {
+        return this.usersAdminService.updateStatus(actor, id, dto.isActive, dto.reason);
+    }
+
+    @Post(':id/revoke-sessions')
+    @HttpCode(HttpStatus.OK)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.USERS_MANAGE)
+    @ApiBearerAuth()
+    @ApiOperation({ summary: '[Admin] Déconnecter un utilisateur de tous ses appareils' })
+    revokeSessions(@CurrentUser() actor: UserDocument, @Param('id') id: string) {
+        return this.usersAdminService.revokeSessions(actor, id);
+    }
+
+    @Post(':id/access-link')
+    @HttpCode(HttpStatus.OK)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.USERS_MANAGE)
+    @ApiBearerAuth()
+    @ApiOperation({ summary: '[Admin] Renvoyer une invitation ou un lien de réinitialisation' })
+    sendAccessLink(@CurrentUser() actor: UserDocument, @Param('id') id: string) {
+        return this.usersAdminService.sendAccessLink(actor, id);
     }
 }

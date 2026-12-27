@@ -181,18 +181,41 @@ export class MailsService {
         }
     }
 
-    async sendPasswordReset(email: string, clientName: string, token: string) {
+    /** Page du site où l'on choisit un mot de passe à partir d'un jeton. */
+    passwordUrl(token: string): string {
+        return `${this.frontendUrl}/auth/reset-password?token=${token}`;
+    }
+
+    async sendPasswordReset(email: string, clientName: string, token: string): Promise<boolean> {
         try {
-            const resetUrl = `${this.frontendUrl}/auth/reset-password?token=${token}`;
             await this.mailerService.sendMail({
                 to: email,
                 subject: 'Réinitialisation de votre mot de passe - LUNÉA',
                 template: './password-reset',
-                context: { name: clientName, resetUrl, frontendUrl: this.frontendUrl },
+                context: { name: clientName, resetUrl: this.passwordUrl(token), frontendUrl: this.frontendUrl },
             });
             this.logger.log(`Password reset email sent to ${email}`);
+            return true;
         } catch (error) {
             this.logger.error(`Failed to send password reset email: ${error.message}`);
+            return false;
+        }
+    }
+
+    /** `adminUrl` n'est fourni que pour un membre de l'équipe. */
+    async sendAccountInvitation(email: string, name: string, token: string, validHours: number, adminUrl?: string): Promise<boolean> {
+        try {
+            await this.mailerService.sendMail({
+                to: email,
+                subject: 'Votre compte LUNÉA est prêt',
+                template: './account-invitation',
+                context: { name, activationUrl: this.passwordUrl(token), validHours, adminUrl: adminUrl ?? null, frontendUrl: this.frontendUrl },
+            });
+            this.logger.log(`Account invitation email sent to ${email}`);
+            return true;
+        } catch (error) {
+            this.logger.error(`Failed to send account invitation email: ${error.message}`);
+            return false;
         }
     }
 }
