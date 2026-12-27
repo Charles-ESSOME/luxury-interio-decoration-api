@@ -5,9 +5,9 @@ import { ApiTags, ApiOperation, ApiQuery, ApiBearerAuth } from '@nestjs/swagger'
 import { BookingStatus } from './schemas/booking.schema';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../common/guards/optional-jwt-auth.guard';
-import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
-import { UserRole } from '../users/schemas/user.schema';
+import { PermissionsGuard } from '../common/guards/permissions.guard';
+import { RequirePermission } from '../common/decorators/permissions.decorator';
+import { Permission } from '../common/permissions';
 
 @ApiTags('bookings')
 @Controller('bookings')
@@ -15,8 +15,8 @@ export class BookingsController {
     constructor(private readonly bookingsService: BookingsService) { }
 
     @Get()
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.BOOKINGS_MANAGE)
     @ApiBearerAuth()
     @ApiOperation({ summary: 'Liste toutes les réservations (Admin)' })
     async findAll(
@@ -35,8 +35,8 @@ export class BookingsController {
     }
 
     @Patch(':id/status')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.BOOKINGS_MANAGE)
     @ApiBearerAuth()
     @ApiOperation({ summary: 'Mettre à jour le statut d\'une réservation' })
     async updateStatus(

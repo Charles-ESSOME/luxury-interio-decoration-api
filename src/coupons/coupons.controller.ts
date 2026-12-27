@@ -1,9 +1,9 @@
 import { Controller, Get, Post, Patch, Delete, Body, Param, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
-import { UserRole } from '../users/schemas/user.schema';
+import { PermissionsGuard } from '../common/guards/permissions.guard';
+import { RequirePermission } from '../common/decorators/permissions.decorator';
+import { Permission } from '../common/permissions';
 import { CouponsService, CreateCouponDto } from './coupons.service';
 
 @ApiTags('coupons')
@@ -12,8 +12,8 @@ export class CouponsController {
     constructor(private readonly couponsService: CouponsService) { }
 
     @Get()
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.COUPONS_MANAGE)
     @ApiBearerAuth()
     @ApiOperation({ summary: '[Admin] Liste des coupons' })
     findAll() {
@@ -27,8 +27,8 @@ export class CouponsController {
     }
 
     @Post()
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.COUPONS_MANAGE)
     @ApiBearerAuth()
     @ApiOperation({ summary: '[Admin] Créer un coupon' })
     create(@Body() dto: CreateCouponDto) {
@@ -36,8 +36,8 @@ export class CouponsController {
     }
 
     @Patch(':id')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.COUPONS_MANAGE)
     @ApiBearerAuth()
     @ApiOperation({ summary: '[Admin] Modifier un coupon' })
     update(@Param('id') id: string, @Body() dto: Partial<CreateCouponDto>) {
@@ -45,8 +45,8 @@ export class CouponsController {
     }
 
     @Patch(':id/toggle-active')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.COUPONS_MANAGE)
     @ApiBearerAuth()
     @ApiOperation({ summary: '[Admin] Activer/désactiver un coupon' })
     toggleActive(@Param('id') id: string) {
@@ -54,8 +54,8 @@ export class CouponsController {
     }
 
     @Delete(':id')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.COUPONS_MANAGE)
     @ApiBearerAuth()
     @ApiOperation({ summary: '[Admin] Supprimer un coupon' })
     remove(@Param('id') id: string) {

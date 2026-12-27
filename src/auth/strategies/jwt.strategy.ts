@@ -21,9 +21,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
 
     async validate(payload: { sub: string; email: string; role: string; iat?: number }) {
-        const user = await this.userModel.findById(payload.sub).select('+passwordChangedAt').exec();
+        const user = await this.userModel.findById(payload.sub).select('+passwordChangedAt +sessionsRevokedAt').exec();
         if (!user || !user.isActive) return null;
-        if (isSessionRevoked(payload.iat, user.passwordChangedAt)) return null;
+        if (isSessionRevoked(payload.iat, user.passwordChangedAt, user.sessionsRevokedAt)) return null;
         return user;
     }
 }

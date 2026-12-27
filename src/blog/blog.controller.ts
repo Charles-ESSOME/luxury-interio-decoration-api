@@ -1,9 +1,9 @@
 import { Controller, Get, Post, Patch, Delete, Body, Param, UseGuards } from '@nestjs/common';
 import { BlogService } from './blog.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
-import { UserRole } from '../users/schemas/user.schema';
+import { PermissionsGuard } from '../common/guards/permissions.guard';
+import { RequirePermission } from '../common/decorators/permissions.decorator';
+import { Permission } from '../common/permissions';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 
 @ApiTags('Blog')
@@ -18,8 +18,8 @@ export class BlogController {
   }
 
   @Get('admin/all')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermission(Permission.CONTENT_MANAGE)
   @ApiOperation({ summary: '[Admin] Récupérer tous les articles (y compris inactifs)' })
   async findAllAdmin() {
     return this.blogService.findAll(false);
@@ -32,24 +32,24 @@ export class BlogController {
   }
 
   @Post()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermission(Permission.CONTENT_MANAGE)
   @ApiOperation({ summary: '[Admin] Créer un article' })
   async create(@Body() data: any) {
     return this.blogService.create(data);
   }
 
   @Patch(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermission(Permission.CONTENT_MANAGE)
   @ApiOperation({ summary: '[Admin] Modifier un article' })
   async update(@Param('id') id: string, @Body() data: any) {
     return this.blogService.update(id, data);
   }
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermission(Permission.CONTENT_MANAGE)
   @ApiOperation({ summary: '[Admin] Supprimer un article' })
   async remove(@Param('id') id: string) {
     return this.blogService.remove(id);

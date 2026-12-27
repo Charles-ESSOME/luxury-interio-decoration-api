@@ -13,6 +13,7 @@ import * as bcrypt from 'bcryptjs';
 import * as crypto from 'crypto';
 import { User, UserDocument, UserRole } from '../users/schemas/user.schema';
 import { RegisterDto, LoginDto } from './dto/auth.dto';
+import { permissionsOf } from '../common/permissions';
 import { isSessionRevoked } from './session.util';
 import { MailsService } from '../mails/mails.service';
 import { buildReferralCode, normalizeReferralCode } from '../referrals/referral-code.util';
@@ -74,6 +75,7 @@ export class AuthService {
         const valid = await bcrypt.compare(dto.password, user.passwordHash);
         if (!valid) throw new UnauthorizedException('Identifiants invalides');
 
+        await this.userModel.updateOne({ _id: user._id }, { lastLoginAt: new Date() });
         return this.buildTokens(user);
     }
 
@@ -107,6 +109,9 @@ export class AuthService {
             await user.save();
         }
 
+        if (user.isActive) {
+            await this.userModel.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date() }, $unset: { invitedAt: 1 } });
+        }
         return this.buildTokens(user);
     }
 
@@ -116,9 +121,9 @@ export class AuthService {
             const payload = this.jwtService.verify(refreshToken, {
                 secret: this.config.get<string>('JWT_REFRESH_SECRET'),
             });
-            const user = await this.userModel.findById(payload.sub).select('+passwordChangedAt').exec();
+            const user = await this.userModel.findById(payload.sub).select('+passwordChangedAt +sessionsRevokedAt').exec();
             if (!user || !user.isActive) throw new UnauthorizedException();
-            if (isSessionRevoked(payload.iat, user.passwordChangedAt)) throw new UnauthorizedException();
+            if (isSessionRevoked(payload.iat, user.passwordChangedAt, user.sessionsRevokedAt)) throw new UnauthorizedException();
             return this.buildTokens(user);
         } catch {
             throw new UnauthorizedException('Refresh token invalide ou expiré');
@@ -129,7 +134,7 @@ export class AuthService {
     async getProfile(userId: string) {
         const user = await this.userModel.findById(userId).exec();
         if (!user) throw new NotFoundException('Utilisateur non trouvé');
-        return user;
+        return { ...user.toObject(), permissions: permissionsOf(user.role) };
     }
 
     // ── Changer son mot de passe (utilisateur connecté) ───────────────────────────
@@ -166,25 +171,26 @@ export class AuthService {
             throw new NotFoundException('Aucun utilisateur trouvé avec cet email');
         }
 
-        const resetToken = crypto.randomBytes(32).toString('hex');
-        const resetPasswordToken = crypto
-            .createHash('sha256')
-            .update(resetToken)
-            .digest('hex');
-
-        user.resetPasswordToken = resetPasswordToken;
-        user.resetPasswordExpires = new Date(Date.now() + 3600000); // 1 heure
-
-        await user.save();
+        const resetToken = await this.issuePasswordToken(user, 3600000); // 1 heure
 
         // Envoyer l'email (on passe le token non hashé au client)
         await this.mailsService.sendPasswordReset(
             user.email,
-            user.profile.firstName || 'Client',
+            user.profile?.firstName || 'Client',
             resetToken
         );
 
         return { message: 'Email de réinitialisation envoyé' };
+    }
+
+    /** Crée un jeton à usage unique pour choisir un mot de passe ; seul son hash est stocké. */
+    async issuePasswordToken(user: UserDocument, ttlMs: number): Promise<string> {
+        const token = crypto.randomBytes(32).toString('hex');
+        await this.userModel.updateOne({ _id: user._id }, {
+            resetPasswordToken: crypto.createHash('sha256').update(token).digest('hex'),
+            resetPasswordExpires: new Date(Date.now() + ttlMs),
+        });
+        return token;
     }
 
     async resetPassword(token: string, password: string) {
@@ -206,6 +212,7 @@ export class AuthService {
         user.passwordChangedAt = new Date();
         user.resetPasswordToken = undefined;
         user.resetPasswordExpires = undefined;
+        user.invitedAt = undefined;
 
         await user.save();
 
@@ -233,6 +240,7 @@ export class AuthService {
                 id: user._id,
                 email: user.email,
                 role: user.role,
+                permissions: permissionsOf(user.role),
                 profile: user.profile,
             },
         };

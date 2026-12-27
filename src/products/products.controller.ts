@@ -22,9 +22,9 @@ import {
     QueryProductDto,
 } from './dto/product.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
-import { UserRole } from '../users/schemas/user.schema';
+import { PermissionsGuard } from '../common/guards/permissions.guard';
+import { RequirePermission } from '../common/decorators/permissions.decorator';
+import { Permission } from '../common/permissions';
 
 @ApiTags('Products')
 @Controller('products')
@@ -51,8 +51,8 @@ export class ProductsController {
     }
 
     @Post()
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.CATALOG_MANAGE)
     @ApiBearerAuth('access-token')
     @ApiOperation({ summary: '[Admin] Créer un produit' })
     create(@Body() dto: CreateProductDto) {
@@ -60,8 +60,8 @@ export class ProductsController {
     }
 
     @Patch(':id')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.CATALOG_MANAGE)
     @ApiBearerAuth('access-token')
     @ApiOperation({ summary: '[Admin] Modifier un produit' })
     update(@Param('id') id: string, @Body() dto: UpdateProductDto) {
@@ -69,8 +69,8 @@ export class ProductsController {
     }
 
     @Delete(':id')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.ADMIN)
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.CATALOG_MANAGE)
     @ApiBearerAuth('access-token')
     @ApiOperation({ summary: '[Admin] Supprimer un produit' })
     remove(@Param('id') id: string) {

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Votre compte LUNÉA</title>
+    <style>
+        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #FBF8F5; margin: 0; padding: 0; color: #463633; }
+        .container { max-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .header { background-color: #3A000C; padding: 24px 20px; text-align: center; }
+        .content { padding: 40px; }
+        .content h2 { color: #3A000C; font-size: 20px; margin-top: 0; }
+        .btn { display: inline-block; background-color: #6B0A24; color: #ffffff; text-decoration: none; padding: 15px 30px; border-radius: 10px; font-weight: bold; margin-top: 25px; text-transform: uppercase; font-size: 14px; }
+        .footer { background-color: #F5EFEA; padding: 20px; text-align: center; font-size: 11px; color: #756460; }
+        .warning { font-size: 12px; color: #999; margin-top: 30px; line-height: 1.5; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <img src="{{frontendUrl}}/assets/design/logo_lunea.jpg" alt="LUNÉA — Plus qu'une boutique, une expérience" width="240" style="display:inline-block; width:240px; max-width:100%; height:auto; border:0; color:#DBB168; font-family:Georgia,serif; font-size:22px;">
+        </div>
+        <div class="content">
+            <h2>Bonjour {{name}},</h2>
+            <p>Un compte <strong>LUNÉA</strong> vient d'être créé pour vous. Il ne vous reste qu'à choisir votre mot de passe :</p>
+
+            <p style="text-align: center;">
+                <a href="{{activationUrl}}" class="btn">Choisir mon mot de passe</a>
+            </p>
+
+            {{#if adminUrl}}
+            <p>Vous pourrez ensuite vous connecter à l'espace d'administration : <a href="{{adminUrl}}">{{adminUrl}}</a></p>
+            {{/if}}
+
+            <p class="warning">
+                Ce lien est valable pendant {{validHours}} heures. Si vous n'attendiez pas cette invitation, vous pouvez ignorer cet e-mail.
+            </p>
+        </div>
+        <div class="footer">
+            <p>© 2026 LUNÉA. Douala, Cameroun.</p>
+        </div>
+    </div>
+</body>
+</html>
