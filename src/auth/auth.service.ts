@@ -3,6 +3,7 @@ import {
     UnauthorizedException,
     ConflictException,
     NotFoundException,
+    BadRequestException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -12,6 +13,7 @@ import * as bcrypt from 'bcryptjs';
 import * as crypto from 'crypto';
 import { User, UserDocument, UserRole } from '../users/schemas/user.schema';
 import { RegisterDto, LoginDto } from './dto/auth.dto';
+import { isSessionRevoked } from './session.util';
 import { MailsService } from '../mails/mails.service';
 import { buildReferralCode, normalizeReferralCode } from '../referrals/referral-code.util';
 
@@ -114,8 +116,9 @@ export class AuthService {
             const payload = this.jwtService.verify(refreshToken, {
                 secret: this.config.get<string>('JWT_REFRESH_SECRET'),
             });
-            const user = await this.userModel.findById(payload.sub);
+            const user = await this.userModel.findById(payload.sub).select('+passwordChangedAt').exec();
             if (!user || !user.isActive) throw new UnauthorizedException();
+            if (isSessionRevoked(payload.iat, user.passwordChangedAt)) throw new UnauthorizedException();
             return this.buildTokens(user);
         } catch {
             throw new UnauthorizedException('Refresh token invalide ou expiré');
@@ -127,6 +130,31 @@ export class AuthService {
         const user = await this.userModel.findById(userId).exec();
         if (!user) throw new NotFoundException('Utilisateur non trouvé');
         return user;
+    }
+
+    // ── Changer son mot de passe (utilisateur connecté) ───────────────────────────
+    // Les erreurs sont des 400 et non des 401 : un 401 déconnecterait l'admin.
+    async changePassword(userId: string, currentPassword: string, newPassword: string) {
+        const user = await this.userModel.findById(userId).select('+passwordHash').exec();
+        if (!user) throw new NotFoundException('Utilisateur non trouvé');
+        if (!user.passwordHash) {
+            throw new BadRequestException("Ce compte n'a pas de mot de passe : utilisez « mot de passe oublié »");
+        }
+
+        const valid = await bcrypt.compare(currentPassword, user.passwordHash);
+        if (!valid) throw new BadRequestException('Le mot de passe actuel est incorrect');
+        if (currentPassword === newPassword) {
+            throw new BadRequestException("Le nouveau mot de passe doit être différent de l'actuel");
+        }
+
+        user.passwordHash = await bcrypt.hash(newPassword, 12);
+        user.passwordChangedAt = new Date();
+        user.resetPasswordToken = undefined;
+        user.resetPasswordExpires = undefined;
+        await user.save();
+
+        // Nouveaux jetons : cette session continue, les autres sont fermées.
+        return this.buildTokens(user);
     }
 
     // ── Mot de passe oublié ──────────────────────────────────────────────────────
@@ -175,6 +203,7 @@ export class AuthService {
         }
 
         user.passwordHash = await bcrypt.hash(password, 12);
+        user.passwordChangedAt = new Date();
         user.resetPasswordToken = undefined;
         user.resetPasswordExpires = undefined;
 

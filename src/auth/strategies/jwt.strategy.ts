@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { User, UserDocument } from '../../users/schemas/user.schema';
+import { isSessionRevoked } from '../session.util';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -19,9 +20,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         });
     }
 
-    async validate(payload: { sub: string; email: string; role: string }) {
-        const user = await this.userModel.findById(payload.sub).exec();
+    async validate(payload: { sub: string; email: string; role: string; iat?: number }) {
+        const user = await this.userModel.findById(payload.sub).select('+passwordChangedAt').exec();
         if (!user || !user.isActive) return null;
+        if (isSessionRevoked(payload.iat, user.passwordChangedAt)) return null;
         return user;
     }
 }
