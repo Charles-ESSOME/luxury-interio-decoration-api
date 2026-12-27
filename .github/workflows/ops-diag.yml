@@ -1,0 +1,40 @@
+# Diagnostic en lecture seule du VPS (temporaire, branche d'exploitation uniquement).
+name: Ops diag
+on:
+  push:
+    branches: [claude/ops-lunea-diag]
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+    steps:
+      - name: SSH
+        run: |
+          mkdir -p ~/.ssh && printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/k && chmod 600 ~/.ssh/k
+          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Diagnostic (lecture seule)
+        run: |
+          ssh -i ~/.ssh/k "$DEPLOY_USER@$DEPLOY_HOST" "DEPLOY_PATH='$DEPLOY_PATH' bash -s" <<'REMOTE'
+          set +e
+          echo "== sudo sans mot de passe ?"; sudo -n true 2>&1 && echo OUI || echo NON
+          echo "== nginx"; nginx -v 2>&1; systemctl is-active nginx
+          echo "== sites-enabled"; ls -la /etc/nginx/sites-enabled/
+          echo "== server_name et listen de chaque vhost"
+          for f in /etc/nginx/sites-enabled/*; do echo "--- $f"; grep -nE "server_name|listen|proxy_pass|ssl_certificate |return 301|default_server" "$f"; done
+          echo "== qui répond à lunea-market.com en local"
+          for h in lunea-market.com www.lunea-market.com admin.lunea-market.com luxury-decor.boutikcam.com; do
+            printf '%s http: ' "$h"; curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -H "Host: $h" http://127.0.0.1/
+            printf '%s https: ' "$h"; curl -sk -o /tmp/p -w '%{http_code}' --resolve "$h:443:127.0.0.1" "https://$h/"; echo " title=$(grep -o '<title>[^<]*' /tmp/p | head -1)"
+          done
+          echo "== certificats letsencrypt (noms seulement)"; ls /etc/letsencrypt/live/ 2>&1
+          echo "== certbot"; which certbot
+          echo "== conteneurs luxury"; docker ps --format '{{.Names}} {{.Status}} {{.Ports}}' | grep -i luxury
+          echo "== ports 80/443"; ss -ltnp 2>/dev/null | grep -E ':80 |:443 '
+          echo "== clés présentes dans .env.prod (sans valeurs)"; cut -d= -f1 "$DEPLOY_PATH/.env.prod" | grep -v '^#' | grep -v '^$' | tr '\n' ' '; echo
+          echo "== valeurs non secrètes"; grep -E '^(FRONTEND_URL|ADMIN_URL|GOOGLE_CALLBACK_URL|MAIL_FROM|ADMIN_EMAILS|ADMIN_EMAIL_NOREPLY)=' "$DEPLOY_PATH/.env.prod"
+          REMOTE
