@@ -18,6 +18,10 @@ export class User {
     @Prop({ select: false })
     passwordHash?: string;
 
+    /** Dernier changement de mot de passe : les sessions ouvertes avant sont refusées. */
+    @Prop({ select: false })
+    passwordChangedAt?: Date;
+
     @Prop({ type: String, enum: UserRole, default: UserRole.CLIENT })
     role: UserRole;
 

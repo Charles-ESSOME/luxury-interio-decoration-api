@@ -78,3 +78,16 @@ export class ResetPasswordDto {
     @IsNotEmpty()
     token: string;
 }
+
+export class ChangePasswordDto {
+    @ApiProperty()
+    @IsString({ message: 'Le mot de passe actuel est requis' })
+    @IsNotEmpty({ message: 'Le mot de passe actuel est requis' })
+    currentPassword: string;
+
+    @ApiProperty({ minLength: 10, maxLength: 64 })
+    @IsString({ message: 'Le nouveau mot de passe est requis' })
+    @MinLength(10, { message: 'Le nouveau mot de passe doit contenir au moins 10 caractères' })
+    @MaxLength(64, { message: 'Le nouveau mot de passe ne doit pas dépasser 64 caractères' })
+    newPassword: string;
+}
