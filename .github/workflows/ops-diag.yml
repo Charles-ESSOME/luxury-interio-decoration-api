@@ -1,4 +1,4 @@
-# Diagnostic en lecture seule du VPS (temporaire, branche d'exploitation uniquement).
+# Opérations ponctuelles sur le VPS (temporaire, branche d'exploitation uniquement).
 name: Ops diag
 on:
   push:
@@ -6,35 +6,39 @@ on:
 permissions:
   contents: read
 jobs:
-  diag:
+  ops:
     runs-on: ubuntu-latest
     env:
       DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
       DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
       DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
     steps:
+      - name: Vérification externe des domaines
+        run: |
+          for u in https://lunea-market.com/ https://www.lunea-market.com/ https://admin.lunea-market.com/ https://lunea-market.com/api/products; do
+            printf '%-45s ' "$u"; curl -s -o /tmp/p -w '%{http_code} ' "$u"; grep -o '<title>[^<]*' /tmp/p | head -1; echo
+          done
+          echo "Certificat :"; echo | openssl s_client -connect lunea-market.com:443 -servername lunea-market.com 2>/dev/null | openssl x509 -noout -issuer -ext subjectAltName 2>/dev/null
       - name: SSH
         run: |
           mkdir -p ~/.ssh && printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/k && chmod 600 ~/.ssh/k
           ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
-      - name: Diagnostic (lecture seule)
+      - name: Passer FRONTEND_URL et ADMIN_URL à lunea-market.com, recréer le backend
         run: |
           ssh -i ~/.ssh/k "$DEPLOY_USER@$DEPLOY_HOST" "DEPLOY_PATH='$DEPLOY_PATH' bash -s" <<'REMOTE'
-          set +e
-          echo "== sudo sans mot de passe ?"; sudo -n true 2>&1 && echo OUI || echo NON
-          echo "== nginx"; nginx -v 2>&1; systemctl is-active nginx
-          echo "== sites-enabled"; ls -la /etc/nginx/sites-enabled/
-          echo "== server_name et listen de chaque vhost"
-          for f in /etc/nginx/sites-enabled/*; do echo "--- $f"; grep -nE "server_name|listen|proxy_pass|ssl_certificate |return 301|default_server" "$f"; done
-          echo "== qui répond à lunea-market.com en local"
-          for h in lunea-market.com www.lunea-market.com admin.lunea-market.com luxury-decor.boutikcam.com; do
-            printf '%s http: ' "$h"; curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -H "Host: $h" http://127.0.0.1/
-            printf '%s https: ' "$h"; curl -sk -o /tmp/p -w '%{http_code}' --resolve "$h:443:127.0.0.1" "https://$h/"; echo " title=$(grep -o '<title>[^<]*' /tmp/p | head -1)"
+          set -euo pipefail
+          cd "$DEPLOY_PATH"
+          echo "== origine locale"
+          for h in lunea-market.com www.lunea-market.com admin.lunea-market.com; do
+            printf '%s ' "$h"; curl -sk -o /tmp/p -w '%{http_code}' --resolve "$h:443:127.0.0.1" "https://$h/"; echo " $(grep -o '<title>[^<]*' /tmp/p | head -1)"
           done
-          echo "== certificats letsencrypt (noms seulement)"; ls /etc/letsencrypt/live/ 2>&1
-          echo "== certbot"; which certbot
-          echo "== conteneurs luxury"; docker ps --format '{{.Names}} {{.Status}} {{.Ports}}' | grep -i luxury
-          echo "== ports 80/443"; ss -ltnp 2>/dev/null | grep -E ':80 |:443 '
-          echo "== clés présentes dans .env.prod (sans valeurs)"; cut -d= -f1 "$DEPLOY_PATH/.env.prod" | grep -v '^#' | grep -v '^$' | tr '\n' ' '; echo
-          echo "== valeurs non secrètes"; grep -E '^(FRONTEND_URL|ADMIN_URL|GOOGLE_CALLBACK_URL|MAIL_FROM|ADMIN_EMAILS|ADMIN_EMAIL_NOREPLY)=' "$DEPLOY_PATH/.env.prod"
+          cp .env.prod ".env.prod.bak-$(date +%Y%m%d%H%M%S)"
+          sed -i -e 's#^FRONTEND_URL=.*#FRONTEND_URL=https://lunea-market.com#' -e 's#^ADMIN_URL=.*#ADMIN_URL=https://admin.lunea-market.com#' .env.prod
+          grep -E '^(FRONTEND_URL|ADMIN_URL)=' .env.prod
+          PROJECT="$(docker inspect -f '{{ index .Config.Labels "com.docker.compose.project" }}' luxury_mongo_prod)"
+          docker compose -p "$PROJECT" --env-file .env.prod --env-file .env.images -f docker-compose.ghcr.yml up -d --no-deps --force-recreate backend
+          sleep 15
+          docker ps --filter name=luxury_backend_prod --format '{{.Names}} {{.Status}}'
+          docker logs --since 30s luxury_backend_prod 2>&1 | grep -iE "error|started|listening|Nest application" | tail -5
+          printf 'API locale : '; curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3002/products
           REMOTE
