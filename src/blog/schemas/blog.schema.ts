@@ -17,7 +17,7 @@ export class BlogPost {
   @Prop()
   excerpt?: string;
 
-  @Prop({ default: 'Admin CM2' })
+  @Prop({ default: 'LUNÉA' })
   author: string;
 
   @Prop()

@@ -33,7 +33,7 @@ export class PayDunyaService {
                 description: data.description,
             },
             store: {
-                name: 'Dread Locks by CM2',
+                name: 'LUNÉA',
             },
             actions: {
                 cancel_url: this.configService.get('PAYDUNYA_CANCEL_URL'),

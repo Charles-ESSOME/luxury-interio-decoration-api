@@ -18,7 +18,7 @@ export class MailsService {
         try {
             await this.mailerService.sendMail({
                 to: email,
-                subject: 'Confirmation de pré-réservation - Dread Locks by CM2',
+                subject: 'Confirmation de pré-réservation - LUNÉA',
                 template: './booking-confirmation',
                 context: { name: clientName, service: serviceName, date, time, frontendUrl: this.frontendUrl },
             });
@@ -32,7 +32,7 @@ export class MailsService {
         try {
             await this.mailerService.sendMail({
                 to: email,
-                subject: 'Paiement de réservation confirmé - Dread Locks by CM2',
+                subject: 'Paiement de réservation confirmé - LUNÉA',
                 template: './booking-payment-confirmed',
                 context: { name: clientName, service: serviceName, date, time, amountPaid, remainingAmount, isDeposit, txRef, frontendUrl: this.frontendUrl },
             });
@@ -46,7 +46,7 @@ export class MailsService {
         try {
             await this.mailerService.sendMail({
                 to: email,
-                subject: 'Report de votre réservation - Dread Locks by CM2',
+                subject: 'Report de votre réservation - LUNÉA',
                 template: './booking-rescheduled',
                 context: { name: clientName, service: serviceName, oldDate, oldTime, newDate, newTime, frontendUrl: this.frontendUrl },
             });
@@ -60,7 +60,7 @@ export class MailsService {
         try {
             await this.mailerService.sendMail({
                 to: email,
-                subject: 'Annulation de réservation - Dread Locks by CM2',
+                subject: 'Annulation de réservation - LUNÉA',
                 template: './booking-cancelled',
                 context: { name: clientName, service: serviceName, date, time, frontendUrl: this.frontendUrl },
             });
@@ -74,7 +74,7 @@ export class MailsService {
         try {
             await this.mailerService.sendMail({
                 to: email,
-                subject: `Confirmation de votre commande #${orderId} - Dread Locks by CM2`,
+                subject: `Confirmation de votre commande #${orderId} - LUNÉA`,
                 template: './order-confirmation',
                 context: { name: clientName, orderId, amount, frontendUrl: this.frontendUrl },
             });
@@ -87,7 +87,7 @@ export class MailsService {
     async sendContactNotification(name: string, email: string, subject: string, message: string) {
         try {
             await this.mailerService.sendMail({
-                to: this.configService.get<string>('MAIL_FROM') || 'contact@dreadlocksbycm2.com',
+                to: this.configService.get<string>('MAIL_FROM') || 'lunea@gmail.com',
                 subject: `[Contact] ${subject} — de ${name}`,
                 html: `
                     <h2>Nouveau message de contact</h2>
@@ -131,7 +131,7 @@ export class MailsService {
         try {
             await this.mailerService.sendMail({
                 to: email,
-                subject: "Demande d'annulation reçue - Dread Locks by CM2",
+                subject: "Demande d'annulation reçue - LUNÉA",
                 template: './client-cancel-request-received',
                 context: { name: clientName, service: serviceName, date, time, frontendUrl: this.frontendUrl },
             });
@@ -186,7 +186,7 @@ export class MailsService {
             const resetUrl = `${this.frontendUrl}/auth/reset-password?token=${token}`;
             await this.mailerService.sendMail({
                 to: email,
-                subject: 'Réinitialisation de votre mot de passe - Dread Locks by CM2',
+                subject: 'Réinitialisation de votre mot de passe - LUNÉA',
                 template: './password-reset',
                 context: { name: clientName, resetUrl, frontendUrl: this.frontendUrl },
             });

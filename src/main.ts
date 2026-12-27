@@ -34,8 +34,8 @@ async function bootstrap() {
 
   // Swagger API Docs
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('Luxury Interior API')
-    .setDescription('API du site e-commerce Dread-Locks-by-CM2')
+    .setTitle('LUNÉA API')
+    .setDescription('API du site e-commerce LUNÉA')
     .setVersion('1.0')
     .addBearerAuth(
       { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
