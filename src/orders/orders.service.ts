@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, ForbiddenException, BadRequestException 
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import mongoose from 'mongoose';
-import { Order, OrderDocument, OrderStatus } from './schemas/order.schema';
+import { Order, OrderDocument, OrderStatus, PaymentMethod } from './schemas/order.schema';
 import { ProductsService } from '../products/products.service';
 
 import { IsString, IsNumber, IsOptional, ValidateNested, IsArray, MaxLength, Min } from 'class-validator';
@@ -184,7 +184,8 @@ export class OrdersService {
         });
 
         const shippingFee = Number(dto.shippingFee ?? 0);
-        const discount = Number(dto.discount ?? 0);
+        // Le site n'applique aucune remise : un montant envoyé par le navigateur ne baisse jamais le prix.
+        const discount = 0;
         const payable = Math.max(0, subtotal + shippingFee - discount);
 
         // Parrainage : un code invalide ou un auto-parrainage n'empêche jamais la commande.
@@ -212,6 +213,7 @@ export class OrdersService {
                 ...orderData,
                 items: sanitizedItems,
                 subtotal,
+                discount,
                 totalAmount,
                 creditUsed,
                 ...(referrer ? { referralCode: referrer.referralCode, referrerId: referrer._id } : {}),
@@ -318,75 +320,101 @@ export class OrdersService {
         };
     }
 
-    async confirmFlutterwavePayment(
-        orderId: string,
-        verification: {
-            status: string;
-            txRef?: string;
-            amount?: number;
-            currency?: string;
-            paymentType?: string;
-            orderId?: string;
-            transactionId?: string;
-        },
-    ): Promise<OrderDocument> {
-        const order = await this.orderModel.findById(orderId).exec();
+    // ── Paiement SasPay ────────────────────────────────────────────────────────
+    async getForPayment(orderId: string): Promise<OrderDocument> {
+        const order = mongoose.isValidObjectId(orderId) ? await this.orderModel.findById(orderId).exec() : null;
         if (!order) throw new NotFoundException('Commande non trouvée');
+        return order;
+    }
 
-        // Already confirmed: idempotent.
-        if (order.isPaid) return order;
+    /** Enregistre une session, sauf si une autre a remplacé `previousSessionId` entre-temps. */
+    async attachSaspaySession(
+        orderId: string,
+        previousSessionId: string | undefined,
+        session: { id: string; checkoutUrl: string },
+    ): Promise<boolean> {
+        const now = new Date();
+        const result = await this.orderModel.updateOne(
+            { _id: orderId, isPaid: false, 'saspay.sessionId': previousSessionId ?? { $exists: false } },
+            {
+                paymentMethod: PaymentMethod.SASPAY,
+                saspay: { sessionId: session.id, checkoutUrl: session.checkoutUrl, status: 'PENDING', createdAt: now, checkedAt: now },
+            },
+        ).exec();
+        return result.modifiedCount === 1;
+    }
 
-        // Basic sanity checks (only confirm when it is definitely successful).
-        const status = (verification.status || '').toLowerCase();
-        if (status !== 'successful') {
-            // Keep the order pending; do not mark as paid.
-            // Still store refs when available for later reconciliation.
-            const paymentRef = verification.txRef || verification.transactionId;
-            if (paymentRef && !order.paymentRef) {
-                await this.orderModel.findByIdAndUpdate(orderId, { paymentRef }, { new: false }).exec();
-            }
-            return order;
-        }
+    /** Commandes dont la page de paiement est encore ouverte, les moins récemment vérifiées d'abord. */
+    async findOpenSaspayOrders(since: Date, limit: number): Promise<OrderDocument[]> {
+        return this.orderModel
+            .find({ isPaid: false, 'saspay.status': 'PENDING', 'saspay.createdAt': { $gte: since } })
+            .sort({ 'saspay.checkedAt': 1 })
+            .limit(limit)
+            .exec();
+    }
 
-        // If the gateway returned an orderId in meta, it must match.
-        if (verification.orderId && verification.orderId !== orderId) {
-            throw new BadRequestException('La transaction ne correspond pas à cette commande');
-        }
+    async updateSaspayStatus(
+        orderId: string,
+        sessionId: string,
+        remote: { status: string; transactionId?: string; transactionStatus?: string },
+    ): Promise<OrderDocument> {
+        await this.orderModel.updateOne(
+            { _id: orderId, isPaid: false, 'saspay.sessionId': sessionId },
+            {
+                $set: {
+                    'saspay.checkedAt': new Date(),
+                    // Une session PAID sans transaction réussie reste ouverte, pour être relue.
+                    'saspay.status': ['EXPIRED', 'CANCELLED'].includes(remote.status) ? remote.status : 'PENDING',
+                    ...(remote.transactionId ? { 'saspay.transactionId': remote.transactionId } : {}),
+                    ...(remote.transactionStatus ? { 'saspay.transactionStatus': remote.transactionStatus } : {}),
+                },
+            },
+        ).exec();
+        return this.getForPayment(orderId);
+    }
 
-        if (verification.currency && verification.currency.toUpperCase() !== 'XAF') {
-            throw new BadRequestException('Devise de transaction invalide');
-        }
-
-        if (verification.amount !== undefined && Math.round(Number(verification.amount)) !== Math.round(Number(order.totalAmount))) {
-            throw new BadRequestException('Montant de transaction invalide');
-        }
-
-        const paymentRef = verification.txRef || verification.transactionId;
-
+    /** Marque la commande payée une seule fois, même si plusieurs vérifications aboutissent ensemble. */
+    async markPaidWithSaspay(
+        orderId: string,
+        sessionId: string,
+        remote: { transactionId?: string; transactionReference?: string },
+    ): Promise<OrderDocument> {
         const updated = await this.orderModel
-            .findByIdAndUpdate(
-                orderId,
+            .findOneAndUpdate(
+                { _id: orderId, isPaid: false },
                 {
-                    isPaid: true,
-                    status: OrderStatus.CONFIRMED,
-                    paymentRef,
+                    $set: {
+                        isPaid: true,
+                        paymentRef: remote.transactionReference || remote.transactionId || sessionId,
+                        'saspay.status': 'PAID',
+                        'saspay.transactionStatus': 'SUCCESS',
+                        'saspay.checkedAt': new Date(),
+                        ...(remote.transactionId ? { 'saspay.transactionId': remote.transactionId } : {}),
+                    },
                 },
                 { new: true },
             )
             .populate('userId', 'email profile')
             .exec();
+        if (!updated) return this.getForPayment(orderId);
 
-        if (!updated) throw new NotFoundException('Commande non trouvée');
+        // Une commande annulée puis payée reste annulée : le paiement apparaît dans l'admin, à rembourser.
+        await this.orderModel.updateOne(
+            { _id: orderId, status: OrderStatus.PENDING },
+            { status: OrderStatus.CONFIRMED },
+        ).exec();
 
-        // Send order confirmation email
-        const userEmail = (updated as any).userId?.email || (updated as any).shippingAddress?.email;
+        const userEmail = (updated as any).userId?.email || updated.shippingAddress?.email;
         const userName = (updated as any).userId?.profile?.firstName || updated.shippingAddress?.firstName || 'Client';
-        if (userEmail) {
-            this.mailsService.sendOrderConfirmation(userEmail, userName, orderId.slice(-6).toUpperCase(), updated.totalAmount);
+        if (userEmail && updated.status === OrderStatus.PENDING) {
+            void this.mailsService.sendOrderConfirmation(userEmail, userName, orderId.slice(-6).toUpperCase(), updated.totalAmount);
         }
 
         await this.referralsService.onOrderUpdated(orderId);
+        return this.getForPayment(orderId);
+    }
 
-        return updated;
+    async setSaspayNetwork(transactionId: string, network: string): Promise<void> {
+        await this.orderModel.updateOne({ 'saspay.transactionId': transactionId }, { 'saspay.network': network }).exec();
     }
 }
