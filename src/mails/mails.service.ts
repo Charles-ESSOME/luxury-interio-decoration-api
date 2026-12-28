@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { MailerService } from '@nestjs-modules/mailer';
 import { ConfigService } from '@nestjs/config';
+import { isEmail } from 'class-validator';
 
 @Injectable()
 export class MailsService {
@@ -88,6 +89,8 @@ export class MailsService {
         try {
             await this.mailerService.sendMail({
                 to: this.configService.get<string>('MAIL_FROM') || 'lunea@gmail.com',
+                // « Répondre » écrit au client. Une adresse invalide ferait refuser l'envoi : on l'omet.
+                ...(isEmail(email) ? { replyTo: { name, address: email } } : {}),
                 subject: `[Contact] ${subject} — de ${name}`,
                 html: `
                     <h2>Nouveau message de contact</h2>
