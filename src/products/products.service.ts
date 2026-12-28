@@ -22,6 +22,7 @@ export class ProductsService {
             page = 1,
             limit = 12,
             category,
+            occasion,
             minPrice,
             maxPrice,
             search,
@@ -57,6 +58,7 @@ export class ProductsService {
             }
         }
 
+        if (occasion) filter.occasions = occasion;
         if (featured !== undefined) filter.isFeatured = featured;
         if (minPrice !== undefined || maxPrice !== undefined) {
             filter.price = {};
@@ -68,6 +70,9 @@ export class ProductsService {
         const sortObj: Record<string, 1 | -1> = {
             [sort]: order === 'asc' ? 1 : -1,
         };
+        // Départage les égalités, sinon un produit peut apparaître sur deux pages et un autre sur aucune.
+        if (sort !== 'createdAt') sortObj.createdAt = -1;
+        sortObj._id = -1;
 
         const [data, total] = await Promise.all([
             this.productModel

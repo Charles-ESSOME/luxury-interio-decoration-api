@@ -5,7 +5,7 @@ import mongoose from 'mongoose';
 import { Order, OrderDocument, OrderStatus } from './schemas/order.schema';
 import { ProductsService } from '../products/products.service';
 
-import { IsString, IsNumber, IsOptional, ValidateNested, IsArray, Min } from 'class-validator';
+import { IsString, IsNumber, IsOptional, ValidateNested, IsArray, MaxLength, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class OrderItemDto {
@@ -22,6 +22,11 @@ export class OrderItemDto {
     @IsOptional()
     @IsString()
     variantLabel?: string;
+
+    @IsOptional()
+    @IsString()
+    @MaxLength(300)
+    personalization?: string;
 
     @IsNumber()
     @Min(1)
@@ -144,7 +149,7 @@ export class OrdersService {
             // Determine unit price.
             let unitPrice: number | undefined;
             if (item.variantId) {
-                const variant = (product.variants || []).find((v: any) => v?._id?.toString?.() === item.variantId);
+                const variant = (product.variants || []).find((v: any) => v?._id?.toString?.() === item.variantId || v?.sku === item.variantId);
                 if (!variant) {
                     throw new BadRequestException(`Variante introuvable pour le produit ${item.productId}`);
                 }
@@ -172,6 +177,7 @@ export class OrdersService {
                 variantId: item.variantId,
                 productName: product.name,
                 variantLabel: item.variantLabel,
+                personalization: product.isPersonalizable ? item.personalization?.trim() || undefined : undefined,
                 qty,
                 unitPrice,
             };

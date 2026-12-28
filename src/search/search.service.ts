@@ -62,7 +62,7 @@ export class SearchService {
     };
 
     products.forEach(p => addResult(p._id, 'product', p.name, p.images?.[0]?.url, `/products/${p.slug}`));
-    categories.forEach(c => addResult(c._id, 'category', c.name, c.image, `/products?category=${c.slug}`));
+    categories.forEach(c => addResult(c._id, 'category', c.name, c.image, `/categories/${c.slug}`));
     blogs.forEach(b => addResult(b._id, 'blog', b.title, b.mainImage, `/blog/${b.slug}`));
     gallery.forEach(g => addResult(g._id, 'gallery', g.title, g.url, `/gallery`));
     services.forEach(s => addResult(s._id, 'service', s.name, s.image, `/services`));

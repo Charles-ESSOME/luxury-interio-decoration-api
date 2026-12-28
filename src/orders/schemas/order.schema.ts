@@ -35,6 +35,10 @@ class OrderItem {
     @Prop()
     variantLabel?: string;
 
+    /** Texte à faire figurer sur l'article (prénoms, date, message). */
+    @Prop()
+    personalization?: string;
+
     @Prop({ required: true, min: 1 })
     qty: number;
 
