@@ -9,19 +9,24 @@ describe('OrdersService.create — articles', () => {
     };
     const chocolats = { _id: 'p2', name: 'Chocolats', price: 9500, variants: [] };
 
-    const create = async (items: any[]) => {
+    const create = async (items: any[], extra: any = {}) => {
         const orderModel = { create: jest.fn(async (o: any) => ({ _id: 'o1', ...o })) };
         const products = { findManyByIds: async () => [tableau, chocolats] };
         const mails = new Proxy({}, { get: () => async () => undefined });
         const referrals = { resolveReferrer: async () => null };
         const service = new OrdersService(orderModel as any, products as any, mails as any, referrals as any);
-        await service.create({ items, shippingFee: 0, discount: 0, shippingAddress: {} } as any);
+        await service.create({ items, shippingFee: 0, discount: 0, shippingAddress: {}, ...extra } as any);
         return orderModel.create.mock.calls[0][0];
     };
 
     it('facture le prix de la variante choisie, retrouvée par sa référence', async () => {
         const order = await create([{ productId: 'p1', variantId: 'T-70', qty: 1, unitPrice: 1 }]);
         expect(order.subtotal).toBe(42000);
+    });
+
+    it('ignore une remise envoyée par le navigateur', async () => {
+        const order = await create([{ productId: 'p2', qty: 1, unitPrice: 1 }], { discount: 9000 });
+        expect([order.discount, order.totalAmount]).toEqual([0, 9500]);
     });
 
     it('refuse une variante inconnue', async () => {

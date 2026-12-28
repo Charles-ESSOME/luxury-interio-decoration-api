@@ -13,6 +13,7 @@ export enum OrderStatus {
 }
 
 export enum PaymentMethod {
+    SASPAY = 'saspay',
     OM_MOMO = 'om_momo',
     CARD = 'card',
     PAYPAL = 'paypal',
@@ -57,6 +58,22 @@ class ShippingAddress {
     @Prop({ required: true }) email: string;
 }
 
+/** Page de paiement SasPay ouverte pour la commande, et dernier état relu auprès de SasPay. */
+@Schema({ _id: false })
+export class SaspayPayment {
+    @Prop({ required: true }) sessionId: string;
+    @Prop({ required: true }) checkoutUrl: string;
+    /** PENDING, PAID, EXPIRED ou CANCELLED. */
+    @Prop({ required: true }) status: string;
+    @Prop({ required: true }) createdAt: Date;
+    @Prop() checkedAt?: Date;
+    @Prop() transactionId?: string;
+    @Prop() transactionStatus?: string;
+    /** Opérateur utilisé, par exemple « mtn_cm » (connu par webhook). */
+    @Prop() network?: string;
+}
+const SaspayPaymentSchema = SchemaFactory.createForClass(SaspayPayment);
+
 @Schema({ timestamps: true })
 export class Order {
     @Prop({ type: Types.ObjectId, ref: 'User' })
@@ -89,6 +106,9 @@ export class Order {
     @Prop()
     paymentRef?: string;
 
+    @Prop({ type: SaspayPaymentSchema })
+    saspay?: SaspayPayment;
+
     @Prop({ default: false })
     isPaid: boolean;
 
@@ -118,3 +138,5 @@ OrderSchema.index({ userId: 1 });
 OrderSchema.index({ status: 1 });
 OrderSchema.index({ referrerId: 1 });
 OrderSchema.index({ createdAt: -1 });
+OrderSchema.index({ 'saspay.status': 1, 'saspay.checkedAt': 1 });
+OrderSchema.index({ 'saspay.transactionId': 1 }, { sparse: true });
