@@ -6,12 +6,13 @@ import {
     IsArray,
     Min,
     IsMongoId,
-    IsEnum,
+    IsIn,
     ValidateNested,
     IsObject,
 } from 'class-validator';
 import { Type, Transform } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
+import { OCCASIONS } from '../../common/occasions';
 
 export class ProductVariantDto {
     @ApiProperty()
@@ -109,6 +110,17 @@ export class CreateProductDto {
     @IsOptional()
     tags?: string[];
 
+    @ApiPropertyOptional({ enum: OCCASIONS, isArray: true })
+    @IsArray()
+    @IsIn(OCCASIONS, { each: true })
+    @IsOptional()
+    occasions?: string[];
+
+    @ApiPropertyOptional()
+    @IsBoolean()
+    @IsOptional()
+    isPersonalizable?: boolean;
+
     @ApiPropertyOptional()
     @IsBoolean()
     @IsOptional()
@@ -139,6 +151,11 @@ export class QueryProductDto {
     @IsString()
     @IsOptional()
     category?: string;
+
+    @ApiPropertyOptional({ enum: OCCASIONS })
+    @IsIn(OCCASIONS)
+    @IsOptional()
+    occasion?: string;
 
     @ApiPropertyOptional()
     @IsOptional()

@@ -12,7 +12,7 @@ export class UploadsService {
     });
   }
 
-  async uploadImage(file: Express.Multer.File, folder: string = 'dreadlocks'): Promise<{ url: string; public_id: string }> {
+  async uploadImage(file: Express.Multer.File, folder: string = 'lunea'): Promise<{ url: string; public_id: string }> {
     return new Promise((resolve, reject) => {
       const uploadStream = cloudinary.uploader.upload_stream(
         {

@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
+import { GALLERY_CATEGORIES } from '../../common/occasions';
 
 export type GalleryDocument = GalleryItem & Document;
 
@@ -14,7 +15,7 @@ export class GalleryItem {
   @Prop({ required: true })
   url: string;
 
-  @Prop({ required: true, enum: ['salon', 'chambre', 'decoration', 'conseils'] })
+  @Prop({ required: true, enum: GALLERY_CATEGORIES })
   category: string;
 
   @Prop()

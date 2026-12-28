@@ -46,7 +46,7 @@ async function bootstrap() {
     .addTag('Categories', 'Catégories produits')
     .addTag('Orders', 'Commandes')
     .addTag('Bookings', 'Réservations de services')
-    .addTag('Services', 'Services de coiffure')
+    .addTag('Services', 'Services sur rendez-vous')
     .addTag('Reviews', 'Avis clients')
     .addTag('Admin', 'Administration')
     .build();

@@ -1,6 +1,8 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Types } from 'mongoose';
 
+import { OCCASIONS } from '../../common/occasions';
+
 export type ProductDocument = Product & Document;
 
 class ProductImage {
@@ -69,6 +71,14 @@ export class Product {
     @Prop([String])
     tags: string[];
 
+    /** Occasions pour lesquelles ce cadeau est proposé. */
+    @Prop({ type: [String], enum: OCCASIONS, default: [] })
+    occasions: string[];
+
+    /** Le client indique un texte (prénoms, date, message) à faire figurer sur l'article. */
+    @Prop({ default: false })
+    isPersonalizable: boolean;
+
     @Prop({ default: false })
     isFeatured: boolean;
 
@@ -92,3 +102,4 @@ export const ProductSchema = SchemaFactory.createForClass(Product);
 ProductSchema.index({ name: 'text', description: 'text', tags: 'text' });
 ProductSchema.index({ categoryId: 1 });
 ProductSchema.index({ isActive: 1 });
+ProductSchema.index({ occasions: 1 });

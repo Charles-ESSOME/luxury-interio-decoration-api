@@ -43,7 +43,7 @@ export class UploadsController {
   async uploadFile(@UploadedFile() file: Express.Multer.File) {
     if (!file) throw new BadRequestException('Aucun fichier fourni.');
     
-    const result = await this.uploadsService.uploadImage(file, 'dreadlocks');
+    const result = await this.uploadsService.uploadImage(file, 'lunea');
     return {
       message: 'Fichier uploadé avec succès',
       url: result.url,
