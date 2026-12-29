@@ -1,0 +1,46 @@
+# Opération ponctuelle : adresse de retour Google. Branche d'exploitation uniquement, à ne pas fusionner.
+name: Ops callback Google
+on:
+  push:
+    branches: [claude/project-thread-9uwucy]
+permissions:
+  contents: read
+jobs:
+  ops:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+    steps:
+      - name: Préparer SSH
+        run: |
+          mkdir -p ~/.ssh && printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/k && chmod 600 ~/.ssh/k
+          ssh-keyscan -p "$DEPLOY_PORT" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Changer GOOGLE_CALLBACK_URL et recréer le backend
+        run: |
+          ssh -i ~/.ssh/k -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "DEPLOY_PATH='$DEPLOY_PATH' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd "$DEPLOY_PATH"
+          URL=https://lunea-market.com/api/auth/google/callback
+          PROJECT="$(docker inspect -f '{{ index .Config.Labels "com.docker.compose.project" }}' luxury_mongo_prod)"
+          recreate() { docker compose -p "$PROJECT" --env-file .env.prod --env-file .env.images -f docker-compose.ghcr.yml up -d --no-deps --force-recreate backend </dev/null; }
+          healthy() { for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:3002/products && return 0; sleep 2; done; return 1; }
+          grep -E '^(FRONTEND_URL|GOOGLE_CALLBACK_URL)=' .env.prod
+          [ "$(grep -c '^GOOGLE_CALLBACK_URL=' .env.prod)" = 1 ] || { echo "GOOGLE_CALLBACK_URL absente ou en double : arrêt sans changement"; exit 1; }
+          BAK=".env.prod.bak-$(date +%Y%m%d%H%M%S)"
+          cp -p .env.prod "$BAK"
+          sed -i "s#^GOOGLE_CALLBACK_URL=.*#GOOGLE_CALLBACK_URL=$URL#" .env.prod
+          echo "Lignes modifiées : $(diff "$BAK" .env.prod | grep -c '^>' || true)"
+          if recreate && healthy; then
+            echo "API OK"
+          else
+            echo "Échec, retour à l'ancienne configuration"
+            cp -p "$BAK" .env.prod; recreate; healthy && echo "Ancienne configuration rétablie"
+            exit 1
+          fi
+          docker ps --filter name=luxury_backend_prod --format '{{.Names}} {{.Image}} {{.Status}}'
+          curl -s -o /dev/null -w 'redirection : %{redirect_url}\n' http://127.0.0.1:3002/auth/google | grep -o 'redirect_uri=[^&]*'
+          REMOTE
