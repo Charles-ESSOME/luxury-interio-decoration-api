@@ -74,6 +74,25 @@ export class SaspayPayment {
 }
 const SaspayPaymentSchema = SchemaFactory.createForClass(SaspayPayment);
 
+/** Demande de paiement envoyée sur le téléphone du client, sans quitter le site. */
+@Schema({ _id: false })
+export class SaspayAttempt {
+    /** Clé d'idempotence envoyée à SasPay. */
+    @Prop({ required: true }) key: string;
+    @Prop({ required: true }) network: string;
+    @Prop({ required: true }) phone: string;
+    /** SENDING (réponse de SasPay inconnue), PENDING, SUCCESS, FAILED ou CANCELLED. */
+    @Prop({ required: true }) status: string;
+    @Prop({ required: true }) createdAt: Date;
+    @Prop() checkedAt?: Date;
+    @Prop() paymentId?: string;
+    /** Page de l'opérateur, quand il en impose une. */
+    @Prop() checkoutUrl?: string;
+    /** Montant débité, frais compris. */
+    @Prop() debitedAmount?: number;
+}
+const SaspayAttemptSchema = SchemaFactory.createForClass(SaspayAttempt);
+
 @Schema({ timestamps: true })
 export class Order {
     @Prop({ type: Types.ObjectId, ref: 'User' })
@@ -109,6 +128,9 @@ export class Order {
     @Prop({ type: SaspayPaymentSchema })
     saspay?: SaspayPayment;
 
+    @Prop({ type: [SaspayAttemptSchema], default: [] })
+    saspayAttempts: SaspayAttempt[];
+
     @Prop({ default: false })
     isPaid: boolean;
 
@@ -140,3 +162,6 @@ OrderSchema.index({ referrerId: 1 });
 OrderSchema.index({ createdAt: -1 });
 OrderSchema.index({ 'saspay.status': 1, 'saspay.checkedAt': 1 });
 OrderSchema.index({ 'saspay.transactionId': 1 }, { sparse: true });
+OrderSchema.index({ 'saspayAttempts.status': 1, 'saspayAttempts.createdAt': 1 });
+OrderSchema.index({ 'saspayAttempts.phone': 1, 'saspayAttempts.createdAt': 1 });
+OrderSchema.index({ 'saspayAttempts.paymentId': 1 });
