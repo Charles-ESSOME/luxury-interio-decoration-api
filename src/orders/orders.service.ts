@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, ForbiddenException, BadRequestException 
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import mongoose from 'mongoose';
-import { Order, OrderDocument, OrderStatus, PaymentMethod } from './schemas/order.schema';
+import { Order, OrderDocument, OrderStatus, PaymentMethod, SaspayAttempt } from './schemas/order.schema';
 import { ProductsService } from '../products/products.service';
 
 import { IsString, IsNumber, IsOptional, ValidateNested, IsArray, MaxLength, Min } from 'class-validator';
@@ -119,6 +119,9 @@ export class CreateOrderDto {
 
 import { MailsService } from '../mails/mails.service';
 import { ReferralsService } from '../referrals/referrals.service';
+
+/** Demandes de paiement dont l'issue n'est pas encore connue. */
+const OPEN_ATTEMPT = ['SENDING', 'PENDING'];
 
 @Injectable()
 export class OrdersService {
@@ -373,27 +376,26 @@ export class OrdersService {
         return this.getForPayment(orderId);
     }
 
-    /** Marque la commande payée une seule fois, même si plusieurs vérifications aboutissent ensemble. */
+    /** Marque la commande payée depuis la page SasPay. */
     async markPaidWithSaspay(
         orderId: string,
         sessionId: string,
         remote: { transactionId?: string; transactionReference?: string },
     ): Promise<OrderDocument> {
+        const sessionPaid = {
+            'saspay.status': 'PAID',
+            'saspay.transactionStatus': 'SUCCESS',
+            'saspay.checkedAt': new Date(),
+            ...(remote.transactionId ? { 'saspay.transactionId': remote.transactionId } : {}),
+        };
+        await this.orderModel.updateOne({ _id: orderId, 'saspay.sessionId': sessionId }, { $set: sessionPaid }).exec();
+        return this.markPaid(orderId, remote.transactionReference || remote.transactionId || sessionId);
+    }
+
+    /** Valide une commande une seule fois, même si plusieurs vérifications aboutissent ensemble. */
+    private async markPaid(orderId: string, paymentRef: string): Promise<OrderDocument> {
         const updated = await this.orderModel
-            .findOneAndUpdate(
-                { _id: orderId, isPaid: false },
-                {
-                    $set: {
-                        isPaid: true,
-                        paymentRef: remote.transactionReference || remote.transactionId || sessionId,
-                        'saspay.status': 'PAID',
-                        'saspay.transactionStatus': 'SUCCESS',
-                        'saspay.checkedAt': new Date(),
-                        ...(remote.transactionId ? { 'saspay.transactionId': remote.transactionId } : {}),
-                    },
-                },
-                { new: true },
-            )
+            .findOneAndUpdate({ _id: orderId, isPaid: false }, { $set: { isPaid: true, paymentRef } }, { new: true })
             .populate('userId', 'email profile')
             .exec();
         if (!updated) return this.getForPayment(orderId);
@@ -412,6 +414,92 @@ export class OrdersService {
 
         await this.referralsService.onOrderUpdated(orderId);
         return this.getForPayment(orderId);
+    }
+
+    // Paiement sans quitter le site
+
+    /** Ajoute une tentative, sauf si la commande est réglée ou si une demande récente attend encore. */
+    async addSaspayAttempt(
+        orderId: string,
+        attempt: { key: string; network: string; phone: string },
+        blockedSince: Date,
+    ): Promise<boolean> {
+        const now = new Date();
+        const result = await this.orderModel.updateOne(
+            {
+                _id: orderId,
+                isPaid: false,
+                status: OrderStatus.PENDING,
+                saspayAttempts: { $not: { $elemMatch: { status: { $in: OPEN_ATTEMPT }, createdAt: { $gt: blockedSince } } } },
+            },
+            {
+                $set: { paymentMethod: PaymentMethod.SASPAY },
+                $push: { saspayAttempts: { ...attempt, status: 'SENDING', createdAt: now, checkedAt: now } },
+            },
+        ).exec();
+        return result.modifiedCount === 1;
+    }
+
+    async updateSaspayAttempt(orderId: string, key: string, changes: Partial<SaspayAttempt>): Promise<OrderDocument> {
+        const set = Object.fromEntries(
+            Object.entries({ checkedAt: new Date(), ...changes })
+                .filter(([, value]) => value !== undefined)
+                .map(([field, value]) => [`saspayAttempts.$.${field}`, value]),
+        );
+        // Un paiement réussi ne redevient jamais « en attente ».
+        await this.orderModel.updateOne(
+            { _id: orderId, saspayAttempts: { $elemMatch: { key, status: { $ne: 'SUCCESS' } } } },
+            { $set: set },
+        ).exec();
+        return this.getForPayment(orderId);
+    }
+
+    async markPaidWithAttempt(
+        orderId: string,
+        attempt: { key: string; paymentId?: string },
+        remote: { reference?: string; debitedAmount?: number },
+    ): Promise<OrderDocument> {
+        await this.updateSaspayAttempt(orderId, attempt.key, { status: 'SUCCESS', debitedAmount: remote.debitedAmount });
+        return this.markPaid(orderId, remote.reference || attempt.paymentId || attempt.key);
+    }
+
+    /** Demandes envoyées à un numéro depuis une date, toutes commandes confondues. */
+    async countSaspayAttempts(phone: string, since: Date): Promise<number> {
+        const [row] = await this.orderModel.aggregate([
+            { $match: { saspayAttempts: { $elemMatch: { phone, createdAt: { $gte: since } } } } },
+            { $unwind: '$saspayAttempts' },
+            { $match: { 'saspayAttempts.phone': phone, 'saspayAttempts.createdAt': { $gte: since } } },
+            { $count: 'total' },
+        ]).exec();
+        return row?.total ?? 0;
+    }
+
+    /** Commandes dont une demande attend encore, même déjà réglées autrement : un second débit doit se voir. */
+    async findOpenSaspayAttempts(since: Date, limit: number): Promise<OrderDocument[]> {
+        return this.orderModel
+            .find({ saspayAttempts: { $elemMatch: { status: 'PENDING', createdAt: { $gte: since } } } })
+            .sort({ 'saspayAttempts.checkedAt': 1 })
+            .limit(limit)
+            .exec();
+    }
+
+    async isSaspayPaymentKnown(paymentId: string): Promise<boolean> {
+        return !!(await this.orderModel.exists({
+            $or: [{ 'saspayAttempts.paymentId': paymentId }, { 'saspay.transactionId': paymentId }],
+        }));
+    }
+
+    /** Tentative dont la réponse de SasPay s'est perdue, pour ce numéro et ce montant. */
+    async findLostSaspayAttempt(phone: string, network: string, amount: number, since: Date) {
+        const order = await this.orderModel
+            .findOne({
+                totalAmount: amount,
+                saspayAttempts: { $elemMatch: { phone, network, status: 'SENDING', createdAt: { $gte: since } } },
+            })
+            .sort({ createdAt: -1 })
+            .exec();
+        const attempt = order?.saspayAttempts.find((a) => a.phone === phone && a.network === network && a.status === 'SENDING');
+        return order && attempt ? { order, attempt } : null;
     }
 
     async setSaspayNetwork(transactionId: string, network: string): Promise<void> {

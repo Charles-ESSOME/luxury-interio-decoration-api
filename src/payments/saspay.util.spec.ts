@@ -1,5 +1,5 @@
 import { createHmac } from 'crypto';
-import { isSaspaySignatureValid, saspayCountryCode } from './saspay.util';
+import { cameroonMobile, customerFee, isSaspaySignatureValid, saspayCountryCode } from './saspay.util';
 
 describe('isSaspaySignatureValid', () => {
     const secret = 'secret-de-test';
@@ -36,5 +36,36 @@ describe('saspayCountryCode', () => {
         expect(saspayCountryCode('Côte d\'Ivoire')).toBe('CI');
         expect(saspayCountryCode('France')).toBeUndefined();
         expect(saspayCountryCode(undefined)).toBeUndefined();
+    });
+});
+
+describe('cameroonMobile', () => {
+    it.each(['671234560', '+237 6 71 23 45 60', '00237671234560', '237671234560'])('accepte %s', (phone) => {
+        expect(cameroonMobile(phone)).toBe('+237671234560');
+    });
+
+    it.each(['', '233445566', '67123456', '+33612345678', undefined])('refuse %s', (phone) => {
+        expect(cameroonMobile(phone)).toBeUndefined();
+    });
+});
+
+describe('customerFee', () => {
+    const tier = { percent: 6, fixed: 0, addedToCustomer: true };
+
+    it('arrondit au franc supérieur et respecte plancher et plafond', () => {
+        expect(customerFee(6000, [tier])).toBe(360);
+        expect(customerFee(1010, [tier])).toBe(61);
+        expect(customerFee(100, [{ ...tier, floor: 50 }])).toBe(50);
+        expect(customerFee(100000, [{ ...tier, cap: 5000 }])).toBe(5000);
+    });
+
+    it('choisit le palier du montant, et rien hors palier', () => {
+        const tiers = [{ ...tier, min: 1, max: 5000 }, { ...tier, percent: 3, min: 5001 }];
+        expect(customerFee(10000, tiers)).toBe(300);
+        expect(customerFee(0, tiers)).toBeUndefined();
+    });
+
+    it('n\'annonce aucun frais quand la boutique les prend en charge', () => {
+        expect(customerFee(6000, [{ ...tier, addedToCustomer: false }])).toBe(0);
     });
 });

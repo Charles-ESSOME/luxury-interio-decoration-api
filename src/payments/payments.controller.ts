@@ -1,5 +1,5 @@
 import {
-    Controller, Post, Get, Body, Headers, HttpCode, Param, Req, UnauthorizedException,
+    Controller, Post, Get, Body, Headers, HttpCode, Param, Query, Req, UnauthorizedException,
 } from '@nestjs/common';
 import type { RawBodyRequest } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -7,6 +7,7 @@ import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { OrderPaymentsService } from './order-payments.service';
 import { isSaspaySignatureValid } from './saspay.util';
+import { DirectPaymentDto } from './dto/direct-payment.dto';
 
 @ApiTags('payments')
 @Controller('payments')
@@ -21,6 +22,19 @@ export class PaymentsController {
     @ApiOperation({ summary: 'Ouvre la page de paiement SasPay d\'une commande' })
     startCheckout(@Param('orderId') orderId: string) {
         return this.orderPayments.startCheckout(orderId);
+    }
+
+    @Get('saspay/methods')
+    @ApiOperation({ summary: 'Opérateurs utilisables sans quitter le site, avec leurs frais pour un montant' })
+    getMethods(@Query('amount') amount?: string) {
+        return this.orderPayments.getDirectMethods(Number(amount) || 0);
+    }
+
+    @Post('saspay/orders/:orderId/pay')
+    @HttpCode(200)
+    @ApiOperation({ summary: 'Envoie une demande de paiement Mobile Money sur le téléphone du client' })
+    payDirect(@Param('orderId') orderId: string, @Body() dto: DirectPaymentDto) {
+        return this.orderPayments.payDirect(orderId, dto.network, dto.phone);
     }
 
     @Get('saspay/orders/:orderId/status')
