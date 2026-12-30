@@ -1,4 +1,6 @@
-import { IsBoolean, IsIn, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IntersectionType } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 
 export class ValidateReferralCodeDto {
     @IsString()
@@ -49,3 +51,14 @@ export class ListReferralsQueryDto {
     @IsOptional() @IsString()
     to?: string;
 }
+
+export class PaginationQueryDto {
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1)
+    page = 1;
+
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100)
+    limit = 20;
+}
+
+/** L'API refuse tout paramètre non déclaré : la pagination doit figurer ici. */
+export class PagedReferralsQueryDto extends IntersectionType(ListReferralsQueryDto, PaginationQueryDto) { }

@@ -11,6 +11,8 @@ import {
     AdjustCreditDto,
     CancelReferralDto,
     ListReferralsQueryDto,
+    PagedReferralsQueryDto,
+    PaginationQueryDto,
     UpdateReferralSettingsDto,
     ValidateReferralCodeDto,
 } from './dto/referral.dto';
@@ -87,8 +89,17 @@ export class ReferralsController {
     @RequirePermission(Permission.REFERRALS_MANAGE)
     @ApiBearerAuth('access-token')
     @ApiOperation({ summary: '[Admin] Liste des parrainages' })
-    list(@Query() query: ListReferralsQueryDto, @Query('page') page?: string, @Query('limit') limit?: string) {
-        return this.referralsService.adminList(query, Math.max(1, +(page || 1)), Math.min(100, Math.max(1, +(limit || 20))));
+    list(@Query() query: PagedReferralsQueryDto) {
+        return this.referralsService.adminList(query, query.page, query.limit);
+    }
+
+    @Get('admin/links')
+    @UseGuards(JwtAuthGuard, PermissionsGuard)
+    @RequirePermission(Permission.REFERRALS_MANAGE)
+    @ApiBearerAuth('access-token')
+    @ApiOperation({ summary: '[Admin] Clients rattachés à un parrain, avec ou sans commande' })
+    links(@Query() query: PaginationQueryDto) {
+        return this.referralsService.adminLinks(query.page, query.limit);
     }
 
     @Get('admin/referrers/:userId')

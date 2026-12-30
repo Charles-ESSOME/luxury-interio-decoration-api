@@ -75,6 +75,27 @@ describe('ReferralsService.resolveReferrer', () => {
     });
 });
 
+describe('ReferralsService.checkCode', () => {
+    it('links a signed-in customer to the referrer as soon as the link is opened', async () => {
+        const b = build({
+            byCode: { 'MARIE-7K2P': referrer() },
+            users: { u2: { _id: oid('u2'), email: 'paul@example.com', profile: {} } },
+        });
+        const res = await b.service.checkCode('MARIE-7K2P', { userId: 'u2' });
+        expect(res).toMatchObject({ valid: true, referrerFirstName: 'Marie', trackingDays: 30, linked: true });
+        expect(b.userModel.updateOne).toHaveBeenCalledWith(
+            expect.objectContaining({ referredBy: { $exists: false } }),
+            expect.objectContaining({ referredBy: expect.anything(), referredAt: expect.any(Date) }),
+        );
+    });
+
+    it('does not write anything for an anonymous visitor', async () => {
+        const b = build({ byCode: { 'MARIE-7K2P': referrer() } });
+        expect(await b.service.checkCode('MARIE-7K2P', {})).toMatchObject({ valid: true, linked: false });
+        expect(b.userModel.updateOne).not.toHaveBeenCalled();
+    });
+});
+
 describe('ReferralsService.onOrderUpdated', () => {
     const baseOrder = (extra: any = {}) => ({
         _id: oid('o1'), referrerId: oid('referrer'), referralCode: 'MARIE-7K2P', userId: oid('u2'),

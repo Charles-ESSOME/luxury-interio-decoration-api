@@ -94,6 +94,10 @@ export class User {
     @Prop({ type: Types.ObjectId, ref: 'User' })
     referredBy?: Types.ObjectId;
 
+    /** Date du rattachement au parrain. */
+    @Prop()
+    referredAt?: Date;
+
     /** Permet à l'admin de désactiver le code d'un parrain. */
     @Prop({ default: true })
     referralActive: boolean;
@@ -111,3 +115,4 @@ export class User {
 
 export const UserSchema = SchemaFactory.createForClass(User);
 UserSchema.index({ role: 1, createdAt: -1 });
+UserSchema.index({ referredBy: 1 }, { sparse: true });
