@@ -1,0 +1,38 @@
+# Lecture seule, ponctuel : à ne pas fusionner. N'affiche que des compteurs et le type d'erreur.
+name: Ops lecture Google
+on:
+  push:
+    branches: [claude/project-thread-9uwucy]
+permissions:
+  contents: read
+jobs:
+  ops:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+    steps:
+      - name: Lire
+        run: |
+          mkdir -p ~/.ssh && printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/k && chmod 600 ~/.ssh/k
+          ssh-keyscan -p "$DEPLOY_PORT" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          curl -s -o /dev/null 'https://lunea-market.com/api/auth/google/callback?code=x'
+          ssh -i ~/.ssh/k -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" 'bash -s' <<'REMOTE'
+          docker logs --since 30h luxury_backend_prod 2>&1 | grep -oE 'TokenError: [A-Za-z .]*|InternalOAuthError: [A-Za-z .]*|invalid_client|invalid_grant|E11000|ValidationError' | sort | uniq -c
+          docker exec -i luxury_backend_prod node - <<'JS'
+          const m = require('mongoose');
+          (async () => {
+            await m.connect(process.env.MONGODB_URI, { dbName: process.env.DB_NAME || 'luxury-interior' });
+            const u = m.connection.collection('users');
+            const d = new Date('2026-12-29T09:25:00Z');
+            console.log('comptes', await u.countDocuments());
+            console.log('comptes lies a Google', await u.countDocuments({ googleId: { $exists: true, $ne: null } }));
+            console.log('crees avec Google depuis le 29/12', await u.countDocuments({ googleId: { $exists: true, $ne: null }, createdAt: { $gte: d } }));
+            const [l] = await u.find({ googleId: { $exists: true, $ne: null } }).sort({ createdAt: -1 }).project({ _id: 0, createdAt: 1, lastLoginAt: 1 }).limit(1).toArray();
+            console.log('dernier', JSON.stringify(l || null));
+            await m.disconnect();
+          })().catch(e => { console.log('ERR', e.name); process.exit(1); });
+          JS
+          REMOTE
