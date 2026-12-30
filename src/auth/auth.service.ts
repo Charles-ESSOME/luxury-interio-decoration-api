@@ -16,6 +16,7 @@ import { RegisterDto, LoginDto } from './dto/auth.dto';
 import { permissionsOf } from '../common/permissions';
 import { isSessionRevoked } from './session.util';
 import { MailsService } from '../mails/mails.service';
+import { ReferralsService } from '../referrals/referrals.service';
 import { buildReferralCode, normalizeReferralCode } from '../referrals/referral-code.util';
 
 @Injectable()
@@ -25,6 +26,7 @@ export class AuthService {
         private jwtService: JwtService,
         private config: ConfigService,
         private mailsService: MailsService,
+        private referralsService: ReferralsService,
     ) { }
 
     // ── Inscription ──────────────────────────────────────────────────────────────
@@ -86,7 +88,7 @@ export class AuthService {
         firstName: string;
         lastName: string;
         avatar?: string;
-    }) {
+    }, referralCode?: string) {
         let user = await this.userModel.findOne({ email: googleUser.email });
 
         if (!user) {
@@ -107,6 +109,13 @@ export class AuthService {
                 user.profile = { ...user.profile, avatar: googleUser.avatar };
             }
             await user.save();
+        }
+
+        if (referralCode && user.isActive) {
+            // Rattache le compte au parrain ; un souci de parrainage ne bloque jamais la connexion.
+            await this.referralsService
+                .resolveReferrer(referralCode, { userId: String(user._id), email: user.email })
+                .catch(() => null);
         }
 
         if (user.isActive) {

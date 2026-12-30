@@ -19,3 +19,9 @@ export function buildReferralCode(firstName?: string): string {
 export function normalizeReferralCode(code?: string): string {
     return (code || '').trim().toUpperCase();
 }
+
+/** Code lu dans une adresse : undefined s'il n'a pas la forme d'un code. */
+export function cleanReferralCode(value: unknown): string | undefined {
+    const code = typeof value === 'string' ? normalizeReferralCode(value) : '';
+    return /^[A-Z0-9-]{3,30}$/.test(code) ? code : undefined;
+}

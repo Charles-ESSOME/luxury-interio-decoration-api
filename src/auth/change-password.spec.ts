@@ -15,7 +15,7 @@ async function build(extra: any = {}) {
     const query = { select: () => query, exec: () => Promise.resolve(user) };
     const config: any = { get: (key: string, def?: any) => (key.endsWith('SECRET') ? key : def) };
     const jwt = new JwtService({});
-    const service = new AuthService({ findById: () => query } as any, jwt, config, {} as any);
+    const service = new AuthService({ findById: () => query } as any, jwt, config, {} as any, {} as any);
     return { service, user, jwt };
 }
 

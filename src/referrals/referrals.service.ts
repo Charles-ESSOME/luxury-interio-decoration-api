@@ -356,6 +356,8 @@ export class ReferralsService {
                 .sort({ referredAt: -1, createdAt: -1 }).limit(100).lean().exec(),
             this.userModel.countDocuments({ referredBy: user._id }),
         ]);
+        const referrer = user.referredBy ? await this.userModel.findById(user.referredBy).exec() : null;
+        const referrerUsable = settings.enabled && referrer?.isActive && referrer.referralActive;
         const ordered = new Set(
             referrals.filter((r) => r.status !== ReferralStatus.CANCELLED && r.refereeId).map((r) => String(r.refereeId)),
         );
@@ -369,6 +371,8 @@ export class ReferralsService {
         };
         return {
             code: user.referralCode,
+            /** Mon parrain : son code s'applique tout seul à mes commandes. */
+            referrer: referrerUsable ? { firstName: referrer.profile?.firstName || '', code: referrer.referralCode } : null,
             active: user.referralActive,
             settings: { enabled: settings.enabled, bonusPercent: settings.bonusPercent, trackingDays: settings.trackingDays },
             creditBalance: user.creditBalance,
