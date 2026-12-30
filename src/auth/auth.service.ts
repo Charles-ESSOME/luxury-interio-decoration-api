@@ -38,7 +38,7 @@ export class AuthService {
         let referredBy: any;
         if (dto.referralCode) {
             const referrer = await this.userModel
-                .findOne({ referralCode: normalizeReferralCode(dto.referralCode), isActive: true, referralActive: true })
+                .findOne({ referralCode: normalizeReferralCode(dto.referralCode), isActive: { $ne: false }, referralActive: { $ne: false } })
                 .exec();
             if (referrer && referrer.email !== dto.email.toLowerCase()) referredBy = referrer._id;
         }
@@ -47,7 +47,7 @@ export class AuthService {
             email: dto.email,
             passwordHash,
             referralCode: buildReferralCode(dto.firstName),
-            ...(referredBy ? { referredBy } : {}),
+            ...(referredBy ? { referredBy, referredAt: new Date() } : {}),
             profile: {
                 firstName: dto.firstName,
                 lastName: dto.lastName,

@@ -110,7 +110,10 @@ export class ReferralsService {
         // Rattache le filleul à son parrain (le premier enregistré est conservé).
         if (buyerUser && !buyerUser.referredBy) {
             await this.userModel
-                .updateOne({ _id: buyerUser._id, referredBy: { $exists: false } }, { referredBy: referrer._id })
+                .updateOne(
+                    { _id: buyerUser._id, referredBy: { $exists: false } },
+                    { referredBy: referrer._id, referredAt: new Date() },
+                )
                 .exec();
         }
         return referrer;
@@ -132,6 +135,9 @@ export class ReferralsService {
             valid: true,
             referrerFirstName: resolved.profile?.firstName || '',
             bonusPercent: settings.bonusPercent,
+            trackingDays: settings.trackingDays,
+            /** Vrai si le compte connecté est désormais rattaché au parrain. */
+            linked: !!buyer.userId,
         };
     }
 
@@ -343,10 +349,18 @@ export class ReferralsService {
     // ── Côté client ────────────────────────────────────────────────────────────
     async getMyReferralSpace(userId: string) {
         const [user, settings] = await Promise.all([this.ensureCode(userId), this.getSettings()]);
-        const [referrals, transactions] = await Promise.all([
+        const [referrals, transactions, linkedAccounts, linkedCount] = await Promise.all([
             this.referralModel.find({ referrerId: user._id }).sort({ createdAt: -1 }).limit(100).lean().exec(),
             this.txModel.find({ userId: user._id }).sort({ createdAt: -1 }).limit(50).lean().exec(),
+            this.userModel.find({ referredBy: user._id }).select('profile referredAt createdAt')
+                .sort({ referredAt: -1, createdAt: -1 }).limit(100).lean().exec(),
+            this.userModel.countDocuments({ referredBy: user._id }),
         ]);
+        const ordered = new Set(
+            referrals.filter((r) => r.status !== ReferralStatus.CANCELLED && r.refereeId).map((r) => String(r.refereeId)),
+        );
+        // Acheteurs sans compte : ils n'apparaissent que par leurs commandes.
+        const guests = new Set(referrals.filter((r) => !r.refereeId).map((r) => r.refereeEmail));
         const sum = (status: ReferralStatus) =>
             referrals.filter((r) => r.status === status).reduce((t, r) => t + r.bonusAmount, 0);
         const mask = (name?: string) => {
@@ -359,11 +373,17 @@ export class ReferralsService {
             settings: { enabled: settings.enabled, bonusPercent: settings.bonusPercent, trackingDays: settings.trackingDays },
             creditBalance: user.creditBalance,
             totals: {
-                referees: new Set(referrals.map((r) => String(r.refereeId || r.refereeEmail))).size,
+                referees: linkedCount + guests.size,
                 orders: referrals.filter((r) => r.status !== ReferralStatus.CANCELLED).length,
                 pending: sum(ReferralStatus.PENDING),
                 validated: sum(ReferralStatus.VALIDATED),
             },
+            linkedAccounts: linkedAccounts.map((u: any) => ({
+                id: String(u._id),
+                name: mask(`${u.profile?.firstName || ''} ${u.profile?.lastName || ''}`.trim()),
+                date: u.referredAt || u.createdAt,
+                hasOrdered: ordered.has(String(u._id)),
+            })),
             referrals: referrals.map((r) => ({
                 id: String(r._id),
                 date: (r as any).createdAt,
@@ -414,6 +434,45 @@ export class ReferralsService {
             this.referralModel.countDocuments(filter),
         ]);
         return { data, total, page, limit, totalPages: Math.ceil(total / limit) };
+    }
+
+    /** Tous les comptes rattachés à un parrain, même sans commande. */
+    async adminLinks(page = 1, limit = 20) {
+        const filter = { referredBy: { $exists: true, $ne: null } };
+        const [users, total] = await Promise.all([
+            this.userModel
+                .find(filter)
+                .select('email profile referredBy referredAt createdAt')
+                .populate('referredBy', 'email profile referralCode')
+                .sort({ referredAt: -1, createdAt: -1 })
+                .skip((page - 1) * limit)
+                .limit(limit)
+                .lean()
+                .exec(),
+            this.userModel.countDocuments(filter),
+        ]);
+        const buyers = await this.referralModel.distinct('refereeId', {
+            refereeId: { $in: users.map((u) => u._id) },
+            status: { $ne: ReferralStatus.CANCELLED },
+        });
+        const ordered = new Set(buyers.map(String));
+        const name = (u: any) => `${u?.profile?.firstName || ''} ${u?.profile?.lastName || ''}`.trim() || u?.email || '';
+        return {
+            data: users.map((u: any) => ({
+                id: String(u._id),
+                name: name(u),
+                email: u.email,
+                date: u.referredAt || u.createdAt,
+                hasOrdered: ordered.has(String(u._id)),
+                referrer: u.referredBy
+                    ? { id: String(u.referredBy._id), name: name(u.referredBy), code: u.referredBy.referralCode }
+                    : null,
+            })),
+            total,
+            page,
+            limit,
+            totalPages: Math.ceil(total / limit),
+        };
     }
 
     async adminExportCsv(q: any): Promise<string> {
