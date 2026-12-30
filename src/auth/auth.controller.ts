@@ -19,6 +19,8 @@ import {
 import type { Response } from 'express';
 import { AuthService } from './auth.service';
 import { RegisterDto, LoginDto, RefreshDto, ForgotPasswordDto, ResetPasswordDto, ChangePasswordDto } from './dto/auth.dto';
+import { GoogleStartGuard } from '../common/guards/google-start.guard';
+import { cleanReferralCode } from '../referrals/referral-code.util';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ConfigService } from '@nestjs/config';
@@ -88,7 +90,7 @@ export class AuthController {
 
     // ── Google OAuth ─────────────────────────────────────────────────────────────
     @Get('google')
-    @UseGuards(AuthGuard('google'))
+    @UseGuards(GoogleStartGuard)
     @ApiOperation({ summary: 'Redirection vers Google OAuth' })
     googleAuth() {
         // Passport redirige vers Google — pas de corps de réponse ici
@@ -98,7 +100,7 @@ export class AuthController {
     @UseGuards(AuthGuard('google'))
     @ApiOperation({ summary: 'Callback Google OAuth — retourne les tokens JWT' })
     async googleCallback(@Req() req: any, @Res() res: Response) {
-        const tokens = await this.authService.loginWithGoogle(req.user);
+        const tokens = await this.authService.loginWithGoogle(req.user, cleanReferralCode(req.query?.state));
         // Redirection vers le frontend avec les tokens dans l'URL (ou cookie)
         const frontendUrl = this.config.get<string>(
             'FRONTEND_URL',

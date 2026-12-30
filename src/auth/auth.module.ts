@@ -9,11 +9,13 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 import { GoogleStrategy } from './strategies/google.strategy';
 import { User, UserSchema } from '../users/schemas/user.schema';
 import { MailsModule } from '../mails/mails.module';
+import { ReferralsModule } from '../referrals/referrals.module';
 
 @Module({
     imports: [
         PassportModule.register({ defaultStrategy: 'jwt' }),
         MailsModule,
+        ReferralsModule,
         JwtModule.registerAsync({
             imports: [ConfigModule],
             inject: [ConfigService],
